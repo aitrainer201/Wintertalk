@@ -1657,23 +1657,96 @@ Gib STRIKT JSON zurück:
     let micSilenceDeadline = 0;
     let micTimerInt = null;
     let micUserStopped = false;
+    let liveWs = null;
+    let liveAudioCtx = null;
+    let liveStream = null;
+    let liveProcessor = null;
+    let liveSource = null;
+    let liveFinalText = "";
+    let liveInterimText = "";
+    let usingGeminiLive = false;
+
+    function float32ToPcm16Base64(float32Array) {
+      const pcm16 = new Int16Array(float32Array.length);
+      for (let i = 0; i < float32Array.length; i++) {
+        const s = Math.max(-1, Math.min(1, float32Array[i]));
+        pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      }
+      const bytes = new Uint8Array(pcm16.buffer);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    function downsampleTo16k(buffer, inputSampleRate) {
+      if (inputSampleRate === 16000) return buffer;
+      const ratio = inputSampleRate / 16000;
+      const newLength = Math.round(buffer.length / ratio);
+      const result = new Float32Array(newLength);
+      let offsetResult = 0;
+      let offsetBuffer = 0;
+      while (offsetResult < result.length) {
+        const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+        let accum = 0, count = 0;
+        for (let i = offsetBuffer; i < nextOffsetBuffer && i < buffer.length; i++) {
+          accum += buffer[i];
+          count++;
+        }
+        result[offsetResult] = count > 0 ? accum / count : 0;
+        offsetResult++;
+        offsetBuffer = nextOffsetBuffer;
+      }
+      return result;
+    }
 
     function resetMicSilenceTimer() {
       if (!isRecording) return;
       micSilenceDeadline = Date.now() + MIC_SILENCE_HOLD_MS;
       const lbl = document.getElementById("micLabel");
-      if (lbl) lbl.textContent = "Wartet 60s nach Pause";
+      if (lbl) lbl.textContent = usingGeminiLive ? "Gemini Live · Wartet 60s nach Pause" : "Wartet 60s nach Pause";
     }
 
     function stopMicCompletely() {
       micUserStopped = true;
       micSilenceDeadline = 0;
+      usingGeminiLive = false;
       clearInterval(micTimerInt);
       micTimerInt = null;
       const pill = document.getElementById("micStatusPill");
       if (pill) pill.classList.remove("active");
-      document.getElementById("micBtn").classList.remove("recording");
+      const micBtn = document.getElementById("micBtn");
+      if (micBtn) micBtn.classList.remove("recording");
       isRecording = false;
+
+      if (liveProcessor) {
+        try { liveProcessor.disconnect(); } catch (e) {}
+        liveProcessor.onaudioprocess = null;
+        liveProcessor = null;
+      }
+      if (liveSource) {
+        try { liveSource.disconnect(); } catch (e) {}
+        liveSource = null;
+      }
+      if (liveStream) {
+        try { liveStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        liveStream = null;
+      }
+      if (liveAudioCtx) {
+        try { liveAudioCtx.close(); } catch (e) {}
+        liveAudioCtx = null;
+      }
+      if (liveWs) {
+        liveWs.onopen = null;
+        liveWs.onmessage = null;
+        liveWs.onerror = null;
+        liveWs.onclose = null;
+        try { liveWs.close(); } catch (e) {}
+        liveWs = null;
+      }
+
       if (recognition) {
         recognition.onresult = null;
         recognition.onerror = null;
@@ -1684,34 +1757,16 @@ Gib STRIKT JSON zurück:
       }
     }
 
-    function toggleMic() {
-      stopAudio();
+    function startBrowserFallbackMic() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { showToast("Spracherkennung wird in diesem Browser nicht unterstützt."); return; }
-      if (isRecording) {
+      if (!SR) {
         stopMicCompletely();
-        showToast("Mikrofon gestoppt.");
+        showToast("Spracherkennung wird in diesem Browser nicht unterstützt.");
         return;
       }
-
-      micUserStopped = false;
-      isRecording = true;
-      micSilenceDeadline = Date.now() + MIC_SILENCE_HOLD_MS;
-      document.getElementById("micBtn").classList.add("recording");
-      const pill = document.getElementById("micStatusPill");
+      usingGeminiLive = false;
       const lbl = document.getElementById("micLabel");
-      if (pill) pill.classList.add("active");
-      if (lbl) lbl.textContent = "Wartet 60s nach Pause";
-
-      clearInterval(micTimerInt);
-      micTimerInt = setInterval(() => {
-        const left = Math.max(0, Math.ceil((micSilenceDeadline - Date.now()) / 1000));
-        if (lbl) lbl.textContent = `Pause-Timer: ${left}s`;
-        if (left <= 0) {
-          stopMicCompletely();
-          showToast("60s ohne Sprache — Mikrofon ausgeschaltet.");
-        }
-      }, 250);
+      if (lbl) lbl.textContent = "Browser-Mic · Wartet 60s nach Pause";
 
       recognition = new SR();
       recognition.lang = "de-DE";
@@ -1740,7 +1795,6 @@ Gib STRIKT JSON zurück:
       };
 
       recognition.onend = () => {
-        // Stay on after silence for up to 60s from the last speech activity
         if (!micUserStopped && Date.now() < micSilenceDeadline) {
           try { recognition.start(); } catch (err) {}
         } else {
@@ -1749,6 +1803,157 @@ Gib STRIKT JSON zurück:
       };
 
       try { recognition.start(); } catch (e) {}
+    }
+
+    async function startGeminiLiveMic(apiKey) {
+      const inp = document.getElementById("chatInput");
+      liveFinalText = (inp.value || "").trim();
+      liveInterimText = "";
+      usingGeminiLive = true;
+
+      const lbl = document.getElementById("micLabel");
+      if (lbl) lbl.textContent = "Verbinde Gemini Live…";
+
+      try {
+        liveStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+      } catch (err) {
+        stopMicCompletely();
+        showToast("Mikrofon-Berechtigung verweigert.");
+        return;
+      }
+
+      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(apiKey)}`;
+      liveWs = new WebSocket(wsUrl);
+
+      liveWs.onopen = () => {
+        if (micUserStopped) return;
+        const setupCfg = {
+          model: "models/gemini-transcribe-live-1",
+          generationConfig: { responseModalities: ["TEXT"] },
+          inputAudioTranscription: {
+            languageCodes: ["de-DE"],
+            mode: "SMART"
+          }
+        };
+        if (liveFinalText) {
+          setupCfg.inputAudioTranscription.sourceText = liveFinalText;
+        }
+        liveWs.send(JSON.stringify({ setup: setupCfg }));
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        liveAudioCtx = new AudioCtx();
+        liveSource = liveAudioCtx.createMediaStreamSource(liveStream);
+        liveProcessor = liveAudioCtx.createScriptProcessor(4096, 1, 1);
+
+        liveProcessor.onaudioprocess = ev => {
+          if (micUserStopped || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+          const inputData = ev.inputBuffer.getChannelData(0);
+          const pcm16k = downsampleTo16k(inputData, liveAudioCtx.sampleRate);
+          const b64 = float32ToPcm16Base64(pcm16k);
+          liveWs.send(JSON.stringify({
+            realtimeInput: {
+              audio: {
+                data: b64,
+                mimeType: "audio/pcm;rate=16000"
+              }
+            }
+          }));
+        };
+
+        liveSource.connect(liveProcessor);
+        liveProcessor.connect(liveAudioCtx.destination);
+        if (lbl) lbl.textContent = "Gemini Live (SMART) · Aktiv";
+      };
+
+      liveWs.onmessage = async ev => {
+        if (micUserStopped) return;
+        let raw = ev.data;
+        if (raw instanceof Blob) {
+          raw = await raw.text();
+        }
+        try {
+          const msg = JSON.parse(raw);
+          const sc = msg.serverContent;
+          if (!sc) return;
+
+          if (sc.inputTranscription && typeof sc.inputTranscription.text === "string") {
+            resetMicSilenceTimer();
+            liveFinalText = sc.inputTranscription.text;
+            liveInterimText = "";
+            inp.value = liveFinalText;
+          } else if (sc.interimInputTranscription && typeof sc.interimInputTranscription.text === "string") {
+            resetMicSilenceTimer();
+            liveInterimText = sc.interimInputTranscription.text;
+            inp.value = liveFinalText
+              ? (liveFinalText + " " + liveInterimText).trim()
+              : liveInterimText;
+          }
+        } catch (err) {}
+      };
+
+      liveWs.onerror = () => {
+        if (micUserStopped) return;
+        showToast("Gemini Live Fehler — wechsle zu Browser-Stimme.");
+        const hadKey = Boolean(apiKey);
+        if (liveWs) {
+          try { liveWs.close(); } catch (e) {}
+          liveWs = null;
+        }
+        if (hadKey && isRecording) startBrowserFallbackMic();
+      };
+
+      liveWs.onclose = () => {
+        if (!micUserStopped && isRecording && usingGeminiLive) {
+          stopMicCompletely();
+          showToast("Gemini Live Verbindung beendet.");
+        }
+      };
+    }
+
+    function toggleMic() {
+      stopAudio();
+      if (isRecording) {
+        stopMicCompletely();
+        showToast("Mikrofon gestoppt.");
+        return;
+      }
+
+      micUserStopped = false;
+      isRecording = true;
+      micSilenceDeadline = Date.now() + MIC_SILENCE_HOLD_MS;
+      document.getElementById("micBtn").classList.add("recording");
+      const pill = document.getElementById("micStatusPill");
+      const lbl = document.getElementById("micLabel");
+      if (pill) pill.classList.add("active");
+      if (lbl) lbl.textContent = "Wartet 60s nach Pause";
+
+      clearInterval(micTimerInt);
+      micTimerInt = setInterval(() => {
+        const left = Math.max(0, Math.ceil((micSilenceDeadline - Date.now()) / 1000));
+        if (lbl) {
+          lbl.textContent = usingGeminiLive
+            ? `Gemini Live (SMART) · Pause-Timer: ${left}s`
+            : `Pause-Timer: ${left}s`;
+        }
+        if (left <= 0) {
+          stopMicCompletely();
+          showToast("60s ohne Sprache — Mikrofon ausgeschaltet.");
+        }
+      }, 250);
+
+      const apiKey = (getActiveProfile()?.settings?.geminiKey || "").trim();
+      if (apiKey && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        startGeminiLiveMic(apiKey);
+      } else {
+        startBrowserFallbackMic();
+      }
     }
 
     // Profiles & Settings
