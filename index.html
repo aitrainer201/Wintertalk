@@ -1167,11 +1167,13 @@
       for (const [cat, list] of Object.entries(TOPIC_CATEGORIES)) {
         const filtered = list.filter(t => t.toLowerCase().includes(q) || cat.toLowerCase().includes(q));
         if (!filtered.length) continue;
+        const isSearching = q.length > 0;
         const header = document.createElement("div");
         header.className = "cat-header";
-        header.innerHTML = `<span>${cat}</span><span class="badge">${filtered.length}</span>`;
+        header.innerHTML = `<span>${isSearching ? "▾" : "▸"} ${cat}</span><span class="badge">${filtered.length}</span>`;
         const grid = document.createElement("div");
         grid.className = "topic-list";
+        grid.style.display = isSearching ? "grid" : "none";
         filtered.forEach(t => {
           const item = document.createElement("div");
           item.className = "topic-item";
@@ -1183,7 +1185,11 @@
           };
           grid.appendChild(item);
         });
-        header.onclick = () => grid.style.display = grid.style.display === "none" ? "grid" : "none";
+        header.onclick = () => {
+          const open = grid.style.display !== "none";
+          grid.style.display = open ? "none" : "grid";
+          header.firstElementChild.textContent = `${open ? "▸" : "▾"} ${cat}`;
+        };
         box.appendChild(header);
         box.appendChild(grid);
       }
@@ -1249,33 +1255,46 @@
         evaluation: null
       };
 
-      document.getElementById("chatLvlBadge").textContent = selectedLevel;
-      document.getElementById("chatModeBadge").textContent = selectedMode === "exam" ? `ÖSD Teil ${selectedExamPart}` : "Freies Gespräch";
-      const prepBtn = document.getElementById("prepBtn");
-      const promptCard = document.getElementById("examPromptCard");
+      try {
+        const lvlBadge = document.getElementById("chatLvlBadge");
+        const modeBadge = document.getElementById("chatModeBadge");
+        if (lvlBadge) lvlBadge.textContent = selectedLevel;
+        if (modeBadge) modeBadge.textContent = selectedMode === "exam" ? `ÖSD Teil ${selectedExamPart}` : "Freies Gespräch";
+        const prepBtn = document.getElementById("prepBtn");
+        const promptCard = document.getElementById("examPromptCard");
+        const prepCheck = document.getElementById("prepTimerCheck");
+        const timerBadge = document.getElementById("timerBadge");
 
-      if (selectedMode === "exam") {
-        const secs = selectedExamPart === 1 ? 240 : selectedExamPart === 2 ? 300 : 360;
-        prepBtn.style.display = document.getElementById("prepTimerCheck").checked ? "inline-flex" : "none";
-        promptCard.style.display = "block";
-        promptCard.innerHTML = `<strong style="color:var(--gold)">ÖSD ${selectedLevel} · Teil ${selectedExamPart}</strong><div class="muted" style="margin-top:4px;">Thema: <b>${topic}</b>. Ich unterbreche dich während der Prüfung nicht — die Korrektur & ÖSD-Punktevergabe folgen am Ende.</div>`;
-        startCountdown(secs);
-      } else {
-        prepBtn.style.display = "none";
-        promptCard.style.display = "none";
-        clearInterval(timerInterval);
-        document.getElementById("timerBadge").style.display = "none";
+        if (selectedMode === "exam") {
+          const secs = selectedExamPart === 1 ? 240 : selectedExamPart === 2 ? 300 : 360;
+          if (prepBtn) prepBtn.style.display = (prepCheck && prepCheck.checked) ? "inline-flex" : "none";
+          if (promptCard) {
+            promptCard.style.display = "block";
+            promptCard.innerHTML = `<strong style="color:var(--gold)">ÖSD ${selectedLevel} · Teil ${selectedExamPart}</strong><div class="muted" style="margin-top:4px;">Thema: <b>${escapeHtml(topic)}</b>. Ich unterbreche dich während der Prüfung nicht — die Korrektur & ÖSD-Punktevergabe folgen am Ende.</div>`;
+          }
+          startCountdown(secs);
+        } else {
+          if (prepBtn) prepBtn.style.display = "none";
+          if (promptCard) promptCard.style.display = "none";
+          clearInterval(timerInterval);
+          if (timerBadge) timerBadge.style.display = "none";
+        }
+
+        const msgBox = document.getElementById("messagesContainer");
+        if (msgBox) msgBox.innerHTML = "";
+        switchView("chat");
+
+        const opening = selectedMode === "exam"
+          ? `Guten Tag! Willkommen zur mündlichen ÖSD-${selectedLevel}-Prüfung, Teil ${selectedExamPart}. Unser Thema lautet „${topic}“. Wenn Sie bereit sind, beginnen Sie gerne.`
+          : `Hey! Schön, dass du da bist. Lass uns auf ${selectedLevel}-Niveau über „${topic}“ quatschen${memChat ? " — ich habe auch unser verknüpftes Gespräch im Hinterkopf" : ""}. Wie siehst du das Thema?`;
+
+        addMessage("ai", opening, null);
+        if (getActiveProfile().settings.autoPlay) {
+          Promise.resolve(speakText(opening)).catch(() => {});
+        }
+      } catch (err) {
+        showToast("Startfehler: " + err.message);
       }
-
-      document.getElementById("messagesContainer").innerHTML = "";
-      switchView("chat");
-
-      const opening = selectedMode === "exam"
-        ? `Guten Tag! Willkommen zur mündlichen ÖSD-${selectedLevel}-Prüfung, Teil ${selectedExamPart}. Unser Thema lautet „${topic}“. Wenn Sie bereit sind, beginnen Sie gerne.`
-        : `Hey! Schön, dass du da bist. Lass uns auf ${selectedLevel}-Niveau über „${topic}“ quatschen${memChat ? " — ich habe auch unser verknüpftes Gespräch im Hinterkopf" : ""}. Wie siehst du das Thema?`;
-
-      addMessage("ai", opening, null);
-      if (getActiveProfile().settings.autoPlay) speakText(opening);
     }
 
     function escapeHtml(s) {
