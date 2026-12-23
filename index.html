@@ -713,13 +713,23 @@
         <div class="card">
           <h2>🧠 Gemini API (KI-Gehirn)</h2>
           <label class="field">Gemini API Key (lokal gespeichert)</label>
-          <input type="password" id="geminiKeyInput" placeholder="AIza…" oninput="saveSettings()" />
+          <input type="password" id="geminiKeyInput" placeholder="AIza…" />
           <label class="field">Modell</label>
           <select id="geminiModelSelect" onchange="saveSettings()">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Schnell & Standard)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (Stärkere Analyse)</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Schnell & Standard)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Ausgewogen)</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen (Standard-Allround)</option>
+            <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Stärkere Analyse)</option>
           </select>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <button class="btn btn-sm btn-gold" id="testSaveGeminiBtn" onclick="testAndSaveGeminiKey()">🧪 Testen & Speichern</button>
+            <button class="btn btn-sm btn-ghost" onclick="toggleReveal('geminiSavedFull')">👁 Vollständigen Key anzeigen/verstecken</button>
+          </div>
+          <div id="geminiStatusBox" class="correction-box" style="margin-top:6px;">
+            <div class="correction-title">Gespeicherter Gemini-Status</div>
+            <div id="geminiStatusSummary" class="muted">Noch kein Key getestet & gespeichert.</div>
+            <div id="geminiSavedFull" style="display:none;margin-top:6px;word-break:break-all;font-family:monospace;font-size:0.82rem;color:var(--cyan);"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -731,7 +741,14 @@
             <span class="chip" onclick="appendStyleChip('Baue mir regelmäßig C1-Redewendungen und Konnektoren ein.')">C1-Redewendungen</span>
             <span class="chip" onclick="appendStyleChip('Halte deine eigenen Antworten eher kurz und stell viele Rückfragen.')">Kurze Antworten</span>
           </div>
-          <textarea class="input" id="coachingStyleInput" rows="4" placeholder="z. B. Korrigiere mich streng, schau auf den gesamten Textzusammenhang und sprich zügig…" oninput="saveSettings()"></textarea>
+          <textarea class="input" id="coachingStyleInput" rows="4" placeholder="z. B. Korrigiere mich streng, schau auf den gesamten Textzusammenhang und sprich zügig…"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <button class="btn btn-sm btn-gold" onclick="saveCoachingStyle()">💾 Coaching-Stil speichern</button>
+          </div>
+          <div class="correction-box" style="margin-top:6px;">
+            <div class="correction-title">📌 Aktive festgesetzte Anweisung</div>
+            <div id="activeCoachingStyleDisplay" style="font-size:0.86rem;color:var(--text);white-space:pre-wrap;"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -874,7 +891,8 @@
         name,
         settings: {
           geminiKey: "",
-          geminiModel: "gemini-2.5-flash",
+          geminiModel: "gemini-3.5-flash-lite",
+          geminiVerified: false,
           coachingStyle: "Sprich natürlich und zügig wie ein deutscher Freund. Korrigiere streng, aber motivierend, und schau auf meinen Text als Ganzes.",
           voiceEngine: "elevenlabs",
           elevenKey: "",
@@ -1366,7 +1384,87 @@ Gib STRIKT JSON zurück:
       document.getElementById("rateLabel").textContent = (s.speechRate || 1.05) + "x";
       document.getElementById("autoPlayCheck").checked = s.autoPlay !== false;
       document.getElementById("snowCheck").checked = s.snow !== false;
+      renderGeminiStatusUI();
+      renderCoachingStyleUI();
       toggleVoicePanels();
+    }
+
+    function renderGeminiStatusUI() {
+      const s = getActiveProfile().settings;
+      const sum = document.getElementById("geminiStatusSummary");
+      const full = document.getElementById("geminiSavedFull");
+      if (!sum || !full) return;
+      if (!s.geminiKey) {
+        sum.innerHTML = `<span class="badge red">Nicht gespeichert</span> Kein Gemini API Key hinterlegt.`;
+        full.textContent = "";
+        return;
+      }
+      const badge = s.geminiVerified
+        ? `<span class="badge green">Getestet & Gespeichert</span>`
+        : `<span class="badge gold">Gespeichert (noch nicht getestet)</span>`;
+      sum.innerHTML = `${badge} Modell: <b>${escapeHtml(s.geminiModel)}</b>`;
+      full.textContent = s.geminiKey;
+    }
+
+    function renderCoachingStyleUI() {
+      const s = getActiveProfile().settings;
+      const el = document.getElementById("activeCoachingStyleDisplay");
+      if (el) el.textContent = s.coachingStyle || "(Leer — Standardverhalten aktiv)";
+    }
+
+    function toggleReveal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!el.textContent) {
+        showToast("Kein gespeicherter Key vorhanden.");
+        return;
+      }
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    async function testAndSaveGeminiKey() {
+      const key = document.getElementById("geminiKeyInput").value.trim();
+      const model = document.getElementById("geminiModelSelect").value;
+      if (!key) {
+        showToast("Bitte zuerst einen Gemini API Key einfügen.");
+        return;
+      }
+      const btn = document.getElementById("testSaveGeminiBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Teste…";
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Antworte nur mit OK." }] }] })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+        }
+        const s = getActiveProfile().settings;
+        s.geminiKey = key;
+        s.geminiModel = model;
+        s.geminiVerified = true;
+        saveStore();
+        renderGeminiStatusUI();
+        showToast("API Key erfolgreich getestet und gespeichert!");
+      } catch (e) {
+        showToast("Test fehlgeschlagen: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🧪 Testen & Speichern";
+      }
+    }
+
+    function saveCoachingStyle() {
+      const val = document.getElementById("coachingStyleInput").value.trim();
+      const s = getActiveProfile().settings;
+      s.coachingStyle = val;
+      saveStore();
+      renderCoachingStyleUI();
+      showToast("Coaching-Stil gespeichert und festgesetzt!");
     }
 
     function toggleVoicePanels() {
@@ -1377,7 +1475,9 @@ Gib STRIKT JSON zurück:
 
     function saveSettings() {
       const s = getActiveProfile().settings;
-      s.geminiKey = document.getElementById("geminiKeyInput").value.trim();
+      const nextKey = document.getElementById("geminiKeyInput").value.trim();
+      if (nextKey !== s.geminiKey) s.geminiVerified = false;
+      s.geminiKey = nextKey;
       s.geminiModel = document.getElementById("geminiModelSelect").value;
       s.coachingStyle = document.getElementById("coachingStyleInput").value;
       s.voiceEngine = document.getElementById("voiceEngineSelect").value;
