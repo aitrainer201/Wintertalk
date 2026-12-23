@@ -1,0 +1,11 @@
+{
+  "name": "WinterTalk — ÖSD B2/C1 Deutsch-Coach",
+  "short_name": "WinterTalk",
+  "description": "Winter-themed ÖSD B2/C1 German speaking exam & free conversation coach.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#071522",
+  "theme_color": "#0b1d2e",
+  "icons": []
+}

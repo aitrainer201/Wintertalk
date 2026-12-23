@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>WinterTalk — ÖSD B2/C1 Deutsch-Coach</title>
+  <style>
+    :root {
+      --bg-1: #071522;
+      --bg-2: #0f2a3d;
+      --bg-3: #133b4e;
+      --glass: rgba(15, 38, 56, 0.72);
+      --glass-strong: rgba(11, 29, 44, 0.9);
+      --border: rgba(186, 230, 253, 0.2);
+      --text: #f0f9ff;
+      --muted: #9ec5df;
+      --gold: #f5c451;
+      --crimson: #e6505f;
+      --cyan: #38d9d9;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 15% 15%, #164459 0%, #0d2538 45%, #071420 100%);
+      overflow: hidden;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--glass-strong);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.08rem;
+      letter-spacing: 0.2px;
+    }
+    .brand .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #e6505f, #f5c451);
+      color: #071522;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 12px rgba(245, 196, 81, 0.35);
+    }
+    .brand small {
+      display: block;
+      font-weight: 500;
+      font-size: 0.72rem;
+      color: var(--cyan);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn, .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .pill-btn:hover, .icon-btn:hover { background: rgba(255, 255, 255, 0.15); border-color: var(--cyan); }
+    .icon-btn { width: 36px; height: 36px; justify-content: center; padding: 0; font-size: 1rem; }
+
+    /* Desktop Top Nav */
+    .top-nav {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(7, 21, 34, 0.55);
+      border-bottom: 1px solid rgba(186, 230, 253, 0.12);
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(56, 217, 217, 0.22), rgba(245, 196, 81, 0.18));
+      border-color: rgba(56, 217, 217, 0.5);
+      color: var(--text);
+    }
+
+    /* Main Content */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      scroll-behavior: smooth;
+    }
+
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    /* Setup Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 600px) {
+      .grid-3 { grid-template-columns: 1fr; }
+      .top-nav { display: none; }
+      .bottom-nav { display: flex !important; }
+    }
+
+    .choice-card {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .choice-card:hover { background: rgba(255, 255, 255, 0.1); }
+    .choice-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(245, 196, 81, 0.18), rgba(56, 217, 217, 0.14));
+      box-shadow: 0 0 0 1px rgba(245, 196, 81, 0.35);
+    }
+    .choice-card strong { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+    .choice-card span { font-size: 0.78rem; color: var(--muted); }
+
+    /* Buttons */
+    .btn {
+      background: linear-gradient(135deg, #38d9d9, #1ea3b8);
+      color: #061826;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-gold { background: linear-gradient(135deg, #f5c451, #e59c24); color: #0b1926; }
+    .btn-crimson { background: linear-gradient(135deg, #e6505f, #be2e41); color: #fff; }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 9px; }
+
+    /* Chat Area */
+    .chat-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      background: rgba(7, 21, 34, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(56, 217, 217, 0.18);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 217, 217, 0.35);
+    }
+    .badge.gold { background: rgba(245, 196, 81, 0.18); color: var(--gold); border-color: rgba(245, 196, 81, 0.4); }
+    .badge.red { background: rgba(230, 80, 95, 0.2); color: #ff8e99; border-color: rgba(230, 80, 95, 0.45); }
+    .badge.green { background: rgba(52, 211, 153, 0.18); color: var(--emerald); border-color: rgba(52, 211, 153, 0.4); }
+
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 260px;
+      padding-bottom: 12px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      line-height: 1.5;
+      font-size: 0.94rem;
+      position: relative;
+      word-wrap: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(230, 80, 95, 0.28), rgba(190, 46, 65, 0.22));
+      border: 1px solid rgba(230, 80, 95, 0.45);
+      border-bottom-right-radius: 4px;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: rgba(15, 42, 61, 0.88);
+      border: 1px solid rgba(56, 217, 217, 0.35);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    /* Colorful Mistake Corrections */
+    .correction-box {
+      margin-top: 8px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(7, 20, 32, 0.82);
+      border-left: 4px solid var(--gold);
+      border-top: 1px solid rgba(245, 196, 81, 0.28);
+      border-right: 1px solid rgba(245, 196, 81, 0.22);
+      border-bottom: 1px solid rgba(245, 196, 81, 0.22);
+    }
+    .correction-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .mistake-item {
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 2px dashed rgba(56, 217, 217, 0.38);
+    }
+    .mistake-item:nth-child(even) { border-bottom-style: dotted; border-bottom-color: rgba(245, 196, 81, 0.45); }
+    .mistake-item:last-child { border-bottom: none; margin-bottom: 0; }
+    .err-text {
+      color: #ff7b89;
+      text-decoration: line-through;
+      font-weight: 600;
+      background: rgba(230, 80, 95, 0.14);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    .fix-text {
+      color: #38e8e8;
+      font-weight: 700;
+      background: rgba(56, 217, 217, 0.14);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    .why-text {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.8rem;
+      color: #fde68a;
+      border-left: 2px solid var(--gold);
+      padding-left: 7px;
+    }
+    .whole-text-note {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.83rem;
+      color: #d8f3ff;
+    }
+
+    /* Chat Composer */
+    .composer-wrap {
+      padding: 10px 14px;
+      background: var(--glass-strong);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .composer-wrap textarea {
+      flex: 1;
+      min-height: 44px;
+      max-height: 110px;
+      resize: none;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .composer-wrap textarea:focus { border-color: var(--cyan); }
+    .mic-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(230, 80, 95, 0.5);
+      background: rgba(230, 80, 95, 0.22);
+      color: #fff;
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .mic-btn.recording {
+      background: #e6505f;
+      animation: pulse 1.1s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(230, 80, 95, 0.7); }
+      70% { box-shadow: 0 0 0 12px rgba(230, 80, 95, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(230, 80, 95, 0); }
+    }
+
+    /* Inputs */
+    label.field {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="password"], input[type="search"], select, textarea.input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(7, 21, 34, 0.78);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-family: inherit;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    input:focus, select:focus, textarea.input:focus { border-color: var(--cyan); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* Topics */
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .topic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; padding: 8px 2px 4px; }
+    .topic-item {
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(7, 21, 34, 0.65);
+      border: 1px solid rgba(186, 230, 253, 0.16);
+      cursor: pointer;
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .topic-item:hover { border-color: var(--cyan); }
+
+    /* History */
+    .history-item {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(7, 21, 34, 0.65);
+      margin-bottom: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .history-item:hover { border-color: var(--gold); }
+    .score-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .score-bar > div { height: 100%; border-radius: 999px; }
+
+    /* Mobile Bottom Nav */
+    .bottom-nav {
+      display: none;
+      justify-content: space-around;
+      align-items: center;
+      padding: 6px 4px 10px;
+      background: var(--glass-strong);
+      border-top: 1px solid var(--border);
+    }
+    .bottom-nav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
+    }
+    .bottom-nav button.active { color: var(--gold); background: rgba(245, 196, 81, 0.12); }
+    .bottom-nav button span.ico { font-size: 1.15rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 10, 18, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: #0d2335;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #102a43;
+      border: 1px solid var(--cyan);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      z-index: 80;
+      display: none;
+      box-shadow: var(--shadow);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="logo">❄️</div>
+        <div>
+          WinterTalk
+          <small id="headerSub">ÖSD B2/C1 Deutsch-Coach</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn" id="profilePill" onclick="switchView('settings')">👤 <span id="activeProfileName">Amir</span></button>
+        <button class="icon-btn" title="Einstellungen" onclick="switchView('settings')">⚙️</button>
+      </div>
+    </header>
+
+    <nav class="top-nav">
+      <button class="nav-btn active" data-view="setup" onclick="switchView('setup')">🏠 Start</button>
+      <button class="nav-btn" data-view="chat" onclick="switchView('chat')">💬 Chat</button>
+      <button class="nav-btn" data-view="topics" onclick="switchView('topics')">📚 Themen (66)</button>
+      <button class="nav-btn" data-view="history" onclick="switchView('history')">🕘 Verlauf</button>
+      <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙️ Einstellungen</button>
+    </nav>
+
+    <main id="mainScroll">
+      <!-- SETUP VIEW -->
+      <section class="view active" id="view-setup">
+        <div class="card">
+          <h2>🎄 Willkommen bei WinterTalk</h2>
+          <p class="muted" style="margin:0 0 12px;">Wähle dein Sprachniveau, den Modus und optional ein Thema oder ein früheres Gespräch, an das ich mich erinnern soll.</p>
+
+          <label class="field">1. Sprachniveau</label>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <button class="choice-card selected" id="lvl-B2" onclick="selectLevel('B2')">
+              <strong>ÖSD B2</strong>
+              <span>Selbstständige Sprachverwendung, flüssig & präzise</span>
+            </button>
+            <button class="choice-card" id="lvl-C1" onclick="selectLevel('C1')">
+              <strong>ÖSD C1</strong>
+              <span>Fachkundig, idiomatisch & argumentativ stark</span>
+            </button>
+          </div>
+
+          <label class="field">2. Modus wählen</label>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <button class="choice-card selected" id="mode-free" onclick="selectMode('free')">
+              <strong>☕ Freies Gespräch</strong>
+              <span>Natürliches Freundes-Tempo, interaktiv & direktes Feedback</span>
+            </button>
+            <button class="choice-card" id="mode-exam" onclick="selectMode('exam')">
+              <strong>🎓 ÖSD-Prüfungssimulation</strong>
+              <span>Original-Teile, Timer & ÖSD-Kriterien-Bewertung (100 Pkt.)</span>
+            </button>
+          </div>
+
+          <div id="freeOptions">
+            <label class="field">3. Wann möchtest du Korrekturen sehen?</label>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <button class="choice-card selected" id="corr-immediate" onclick="selectCorrTiming('immediate')">
+                <strong>⚡ Sofort nach jeder Nachricht</strong>
+                <span>Erst bunt korrigieren, dann natürlich antworten</span>
+              </button>
+              <button class="choice-card" id="corr-end" onclick="selectCorrTiming('end')">
+                <strong>📝 Erst am Ende / im Verlauf</strong>
+                <span>Ununterbrochen sprechen, später in Ruhe prüfen</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="examOptions" style="display:none;">
+            <label class="field">3. ÖSD-Prüfungsteil</label>
+            <div class="grid-3" style="margin-bottom:12px;">
+              <button class="choice-card selected" id="part-1" onclick="selectExamPart(1)">
+                <strong>Teil 1</strong>
+                <span>Vorstellen / Erfahrung / Thema (ca. 3–4 Min.)</span>
+              </button>
+              <button class="choice-card" id="part-2" onclick="selectExamPart(2)">
+                <strong>Teil 2</strong>
+                <span>Diskussion / Aushandeln / Standpunkt (ca. 4–5 Min.)</span>
+              </button>
+              <button class="choice-card" id="part-3" onclick="selectExamPart(3)">
+                <strong>Teil 3</strong>
+                <span>Präsentation / Stellungnahme (ca. 5–6 Min.)</span>
+              </button>
+            </div>
+            <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" id="prepTimerCheck" style="width:auto;margin:0;" />
+              15-Minuten-Vorbereitungszeit vor dem Start einblenden
+            </label>
+          </div>
+
+          <label class="field" style="margin-top:8px;">Thema (optional — oder aus „Themen“ wählen)</label>
+          <input type="text" id="selectedTopicInput" placeholder="z. B. Homeoffice, Klimaschutz, Wohnungssuche…" />
+
+          <label class="field">Erinnerung an früheres Gespräch verknüpfen (optional)</label>
+          <select id="memorySelect"><option value="">— Kein früheres Gespräch verknüpfen —</option></select>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-gold" style="flex:1;" onclick="startSession()">🚀 Gespräch starten</button>
+            <button class="btn btn-ghost" onclick="switchView('topics')">📚 Thema suchen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAT VIEW -->
+      <section class="view" id="view-chat">
+        <div class="chat-status-bar">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="badge gold" id="chatLvlBadge">B2</span>
+            <span class="badge" id="chatModeBadge">Freies Gespräch</span>
+            <span class="badge red" id="timerBadge" style="display:none;">⏱ 04:00</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-ghost" id="prepBtn" style="display:none;" onclick="startPrepTimer()">⏳ 15m Vorb.</button>
+            <button class="btn btn-sm btn-crimson" onclick="finishAndGradeSession()">🏁 Beenden & Bewerten</button>
+          </div>
+        </div>
+
+        <div id="examPromptCard" class="card" style="display:none;padding:12px;"></div>
+        <div class="messages" id="messagesContainer"></div>
+      </section>
+
+      <!-- TOPICS VIEW -->
+      <section class="view" id="view-topics">
+        <div class="card">
+          <h2>📚 66 Kategorisierte Themen (ÖSD B2/C1 & Alltag)</h2>
+          <input type="search" id="topicSearch" placeholder="Thema suchen (z. B. Bank, Auto, KI, Umwelt)…" oninput="renderTopics()" />
+          <div id="topicsContainer"></div>
+        </div>
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section class="view" id="view-history">
+        <div class="card">
+          <h2>🕘 Gesprächsverlauf</h2>
+          <p class="muted" style="margin:0 0 10px;">Tippe auf einen Eintrag zum Ansehen. <strong>Halte gedrückt</strong> (oder Rechtsklick), um ihn zu löschen oder zu verknüpfen.</p>
+          <div id="historyContainer"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section class="view" id="view-settings">
+        <div class="card">
+          <h2>👤 Lokale Profile / Konten</h2>
+          <p class="muted">Jedes Profil hat eigene API-Keys, einen eigenen Coaching-Stil und einen getrennten Gesprächsverlauf.</p>
+          <label class="field">Aktives Profil</label>
+          <div style="display:flex;gap:8px;margin-bottom:10px;">
+            <select id="profileSelect" onchange="switchProfile(this.value)" style="margin:0;flex:1;"></select>
+            <button class="btn btn-sm btn-gold" onclick="createProfilePrompt()">+ Neu</button>
+            <button class="btn btn-sm btn-ghost" onclick="renameProfilePrompt()">✎</button>
+            <button class="btn btn-sm btn-crimson" onclick="deleteActiveProfile()">🗑</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🧠 Gemini API (KI-Gehirn)</h2>
+          <label class="field">Gemini API Key (lokal gespeichert)</label>
+          <input type="password" id="geminiKeyInput" placeholder="AIza…" oninput="saveSettings()" />
+          <label class="field">Modell</label>
+          <select id="geminiModelSelect" onchange="saveSettings()">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Schnell & Standard)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Stärkere Analyse)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <h2>🎯 Persönlicher Coaching-Stil</h2>
+          <p class="muted">Hier kannst du direkt festlegen, wie Lukas sprechen und korrigieren soll.</p>
+          <div class="chip-row">
+            <span class="chip" onclick="appendStyleChip('Sprich locker wie ein echter Freund im Alltag, mit natürlichen Ausdrücken.')">Locker & Alltag</span>
+            <span class="chip" onclick="appendStyleChip('Achte besonders streng auf Kasus (Akkusativ/Dativ/Genitiv) und Präpositionen.')">Kasus-Fokus</span>
+            <span class="chip" onclick="appendStyleChip('Baue mir regelmäßig C1-Redewendungen und Konnektoren ein.')">C1-Redewendungen</span>
+            <span class="chip" onclick="appendStyleChip('Halte deine eigenen Antworten eher kurz und stell viele Rückfragen.')">Kurze Antworten</span>
+          </div>
+          <textarea class="input" id="coachingStyleInput" rows="4" placeholder="z. B. Korrigiere mich streng, schau auf den gesamten Textzusammenhang und sprich zügig…" oninput="saveSettings()"></textarea>
+        </div>
+
+        <div class="card">
+          <h2>🔊 Stimme & Audio</h2>
+          <label class="field">Voice-Engine</label>
+          <select id="voiceEngineSelect" onchange="toggleVoicePanels(); saveSettings();">
+            <option value="elevenlabs">ElevenLabs AI (Sehr natürlich)</option>
+            <option value="google">Google Cloud Neural2 (Kostenloses Kontingent)</option>
+            <option value="browser">Browser-Stimme (de-DE, ohne Key)</option>
+          </select>
+
+          <div id="elevenPanel">
+            <label class="field">ElevenLabs API Key</label>
+            <input type="password" id="elevenKeyInput" placeholder="sk_…" oninput="saveSettings()" />
+            <label class="field">Voice ID</label>
+            <input type="text" id="elevenVoiceIdInput" value="JBFqnCBsd6RMkjVDRZzb" oninput="saveSettings()" />
+            <label class="field">ElevenLabs Modell</label>
+            <select id="elevenModelSelect" onchange="saveSettings()">
+              <option value="eleven_flash_v2_5">eleven_flash_v2_5 (Schnell & günstig)</option>
+              <option value="eleven_multilingual_v2">eleven_multilingual_v2 (Sehr natürlich)</option>
+            </select>
+          </div>
+
+          <div id="googlePanel" style="display:none;">
+            <label class="field">Google Cloud TTS API Key</label>
+            <input type="password" id="googleTtsKeyInput" placeholder="AIza…" oninput="saveSettings()" />
+            <label class="field">Stimme</label>
+            <select id="googleVoiceSelect" onchange="saveSettings()">
+              <option value="de-DE-Neural2-B">de-DE-Neural2-B (Männlich)</option>
+              <option value="de-DE-Neural2-C">de-DE-Neural2-C (Weiblich)</option>
+              <option value="de-DE-Neural2-D">de-DE-Neural2-D (Männlich)</option>
+              <option value="de-DE-Neural2-F">de-DE-Neural2-F (Weiblich)</option>
+            </select>
+          </div>
+
+          <label class="field">Sprechgeschwindigkeit: <span id="rateLabel">1.05x</span></label>
+          <input type="range" id="speechRateInput" min="0.8" max="1.35" step="0.05" value="1.05" oninput="document.getElementById('rateLabel').textContent=this.value+'x'; saveSettings();" style="width:100%;margin-bottom:10px;" />
+
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
+              <input type="checkbox" id="autoPlayCheck" checked onchange="saveSettings()" /> Auto-Vorlesen
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
+              <input type="checkbox" id="snowCheck" checked onchange="toggleSnow(); saveSettings();" /> Schneefall
+            </label>
+            <button class="btn btn-sm btn-gold" onclick="speakText('Hallo! Schön, dass wir heute zusammen Deutsch üben. Wie läuft dein Tag bisher?')">🔊 Stimme testen</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📦 Netlify / PWA Export</h2>
+          <p class="muted">Lade beide Dateien herunter, lege sie in einen Ordner und ziehe ihn auf <strong>app.netlify.com/drop</strong>.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="downloadSelf()">⬇ index.html</button>
+            <button class="btn btn-sm btn-ghost" onclick="downloadManifest()">⬇ manifest.json</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Composer (only visible in chat view) -->
+    <div class="composer-wrap" id="composerWrap" style="display:none;">
+      <button class="mic-btn" id="micBtn" title="Sprechen" onclick="toggleMic()">🎤</button>
+      <textarea id="chatInput" rows="1" placeholder="Schreib oder sprich auf Deutsch…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+      <button class="btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="active" data-view="setup" onclick="switchView('setup')"><span class="ico">🏠</span>Start</button>
+      <button data-view="chat" onclick="switchView('chat')"><span class="ico">💬</span>Chat</button>
+      <button data-view="topics" onclick="switchView('topics')"><span class="ico">📚</span>Themen</button>
+      <button data-view="history" onclick="switchView('history')"><span class="ico">🕘</span>Verlauf</button>
+      <button data-view="settings" onclick="switchView('settings')"><span class="ico">⚙️</span>Optionen</button>
+    </nav>
+  </div>
+
+  <!-- History Detail / Action Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const TOPIC_CATEGORIES = {
+      "ÖSD B2/C1 Klassiker & Gesellschaft": [
+        "Homeoffice vs. Büropräsenz", "Work-Life-Balance in der modernen Welt", "Soziale Medien und psychische Gesundheit",
+        "Lebenslanges Lernen & Weiterbildung", "Ehrenamtliches Engagement", "Freundschaften im digitalen Zeitalter",
+        "Generationenkonflikte am Arbeitsplatz", "Konsumgesellschaft und Minimalismus", "Massenmedien und Fake News",
+        "Sprachen lernen im Erwachsenenalter", "Integration und kulturelle Vielfalt", "Einsamkeit in Großstädten",
+        "Gleichberechtigung im Beruf", "Freiwilliges Soziales Jahr", "Bedeutung von Traditionen heute"
+      ],
+      "Umwelt, Natur & Energie": [
+        "Klimawandel im Alltag bekämpfen", "Plastikverbot und Verpackungsmüll", "Erneuerbare Energien vs. Atomkraft",
+        "Nachhaltiger Tourismus und Fliegen", "Tierschutz und Massentierhaltung", "Vegetarismus / Veganismus als Trend",
+        "Öffentlicher Nahverkehr vs. eigenes Auto", "Wasserknappheit und Ressourcenschutz", "Stadtbegrünung und Urban Gardening",
+        "Recycling und Mülltrennung in Deutschland"
+      ],
+      "Technik, KI & Digitalisierung": [
+        "Künstliche Intelligenz in der Medizin", "Datenschutz und Privatsphäre im Netz", "Smart Home und Alltagshilfen",
+        "Bargeldloses Bezahlen vs. Bargeld", "Robotik und Zukunft der Arbeitsplätze", "Videospiele: Kunst, Sucht oder Bildung?",
+        "E-Learning vs. klassischer Unterricht", "Abhängigkeit vom Smartphone", "Automatisierung im Verkehr"
+      ],
+      "Alltag, Wohnen & Immobilien": [
+        "Wohnungssuche in einer Großstadt", "Haus kaufen vs. zur Miete wohnen", "Nachbarschaftskonflikte lösen",
+        "WG-Leben: Vor- und Nachteile", "Einrichtung & Renovierung planen", "Umzug organisieren",
+        "Energie- und Heizkosten sparen", "Leben auf dem Land vs. in der Stadt"
+      ],
+      "Auto, Bank & Behörden": [
+        "Gebrauchtwagen kaufen und verhandeln", "Führerschein umschreiben lassen", "Werkstattbesuch & Autoreparatur",
+        "Konto eröffnen bei der Bank", "Kredit oder Baufinanzierung anfragen", "Versicherungen vergleichen (Haftpflicht/Krankenkasse)",
+        "Anmeldung beim Bürgeramt / Einwohnermeldeamt", "Steuererklärung & Finanzamt", "Aufenthaltstitel / Visum verlängern"
+      ],
+      "Studium, Beruf & Gesundheit": [
+        "Vorstellungsgespräch & Gehaltsverhandlung", "Berufswechsel und Neuorientierung", "Studium vs. Berufsausbildung",
+        "Auslandssemester planen", "Prüfungsangst bewältigen", "Arztbesuch & Symptome beschreiben",
+        "Gesunde Ernährung und Sport im Alltag", "Stressmanagement & Burnout-Prävention", "Schlafgewohnheiten verbessern"
+      ],
+      "Reisen, Kultur & Freizeit": [
+        "Urlaub planen und buchen", "Probleme im Hotel reklamieren", "Städtereise vs. Natururlaub",
+        "Lieblingsbuch oder Film besprechen", "Musik und Konzerte im Leben"
+      ]
+    };
+
+    const STORE_KEY = "wintertalk_v3_store";
+    let store = loadStore();
+    let currentSession = null;
+    let timerInterval = null;
+    let remainingSec = 0;
+    let recognition = null;
+    let isRecording = false;
+    let currentAudio = null;
+    let selectedLevel = "B2";
+    let selectedMode = "free";
+    let selectedCorrTiming = "immediate";
+    let selectedExamPart = 1;
+
+    function defaultProfile(name = "Amir") {
+      return {
+        id: "p_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        name,
+        settings: {
+          geminiKey: "",
+          geminiModel: "gemini-2.5-flash",
+          coachingStyle: "Sprich natürlich und zügig wie ein deutscher Freund. Korrigiere streng, aber motivierend, und schau auf meinen Text als Ganzes.",
+          voiceEngine: "elevenlabs",
+          elevenKey: "",
+          elevenVoiceId: "JBFqnCBsd6RMkjVDRZzb",
+          elevenModel: "eleven_flash_v2_5",
+          googleTtsKey: "",
+          googleVoice: "de-DE-Neural2-B",
+          speechRate: 1.05,
+          autoPlay: true,
+          snow: true
+        },
+        history: []
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const p = defaultProfile("Amir");
+      return { activeProfileId: p.id, profiles: [p] };
+    }
+    function saveStore() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    }
+    function getActiveProfile() {
+      return store.profiles.find(p => p.id === store.activeProfileId) || store.profiles[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      document.getElementById("composerWrap").style.display = name === "chat" ? "flex" : "none";
+      if (name === "history") renderHistory();
+      if (name === "setup") renderMemoryOptions();
+      if (name === "settings") loadSettingsIntoUI();
+    }
+
+    function selectLevel(lvl) {
+      selectedLevel = lvl;
+      document.getElementById("lvl-B2").classList.toggle("selected", lvl === "B2");
+      document.getElementById("lvl-C1").classList.toggle("selected", lvl === "C1");
+    }
+    function selectMode(mode) {
+      selectedMode = mode;
+      document.getElementById("mode-free").classList.toggle("selected", mode === "free");
+      document.getElementById("mode-exam").classList.toggle("selected", mode === "exam");
+      document.getElementById("freeOptions").style.display = mode === "free" ? "block" : "none";
+      document.getElementById("examOptions").style.display = mode === "exam" ? "block" : "none";
+    }
+    function selectCorrTiming(t) {
+      selectedCorrTiming = t;
+      document.getElementById("corr-immediate").classList.toggle("selected", t === "immediate");
+      document.getElementById("corr-end").classList.toggle("selected", t === "end");
+    }
+    function selectExamPart(p) {
+      selectedExamPart = p;
+      [1, 2, 3].forEach(n => document.getElementById("part-" + n).classList.toggle("selected", n === p));
+    }
+
+    function renderTopics() {
+      const q = (document.getElementById("topicSearch").value || "").toLowerCase();
+      const box = document.getElementById("topicsContainer");
+      box.innerHTML = "";
+      for (const [cat, list] of Object.entries(TOPIC_CATEGORIES)) {
+        const filtered = list.filter(t => t.toLowerCase().includes(q) || cat.toLowerCase().includes(q));
+        if (!filtered.length) continue;
+        const header = document.createElement("div");
+        header.className = "cat-header";
+        header.innerHTML = `<span>${cat}</span><span class="badge">${filtered.length}</span>`;
+        const grid = document.createElement("div");
+        grid.className = "topic-list";
+        filtered.forEach(t => {
+          const item = document.createElement("div");
+          item.className = "topic-item";
+          item.innerHTML = `<span>${t}</span><span style="color:var(--gold)">→</span>`;
+          item.onclick = () => {
+            document.getElementById("selectedTopicInput").value = t;
+            switchView("setup");
+            showToast("Thema gewählt: " + t);
+          };
+          grid.appendChild(item);
+        });
+        header.onclick = () => grid.style.display = grid.style.display === "none" ? "grid" : "none";
+        box.appendChild(header);
+        box.appendChild(grid);
+      }
+    }
+
+    function renderMemoryOptions() {
+      const sel = document.getElementById("memorySelect");
+      const hist = getActiveProfile().history;
+      sel.innerHTML = `<option value="">— Kein früheres Gespräch verknüpfen —</option>`;
+      hist.slice(0, 20).forEach(h => {
+        const dt = new Date(h.timestamp).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const opt = document.createElement("option");
+        opt.value = h.id;
+        opt.textContent = `${dt} · ${h.level} ${h.mode === "exam" ? "ÖSD T" + h.examPart : "Frei"} · ${h.topic || "Alltag"}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startCountdown(seconds) {
+      clearInterval(timerInterval);
+      remainingSec = seconds;
+      const badge = document.getElementById("timerBadge");
+      badge.style.display = "inline-flex";
+      badge.textContent = "⏱ " + formatTimer(remainingSec);
+      timerInterval = setInterval(() => {
+        remainingSec--;
+        if (remainingSec <= 0) {
+          clearInterval(timerInterval);
+          badge.textContent = "⏱ 00:00";
+          showToast("Zeit abgelaufen! Du kannst jetzt auf Beenden & Bewerten tippen.");
+        } else {
+          badge.textContent = "⏱ " + formatTimer(remainingSec);
+        }
+      }, 1000);
+    }
+
+    function startPrepTimer() {
+      startCountdown(15 * 60);
+      showToast("15-Minuten-Vorbereitungszeit läuft.");
+    }
+
+    function startSession() {
+      const topic = document.getElementById("selectedTopicInput").value.trim() || "Freies Alltagsthema";
+      const memId = document.getElementById("memorySelect").value;
+      const memChat = memId ? getActiveProfile().history.find(h => h.id === memId) : null;
+
+      currentSession = {
+        id: "c_" + Date.now(),
+        timestamp: Date.now(),
+        level: selectedLevel,
+        mode: selectedMode,
+        corrTiming: selectedCorrTiming,
+        examPart: selectedExamPart,
+        topic,
+        memorySummary: memChat ? memChat.messages.slice(-6).map(m => `${m.role}: ${m.text}`).join(" | ") : "",
+        messages: [],
+        evaluation: null
+      };
+
+      document.getElementById("chatLvlBadge").textContent = selectedLevel;
+      document.getElementById("chatModeBadge").textContent = selectedMode === "exam" ? `ÖSD Teil ${selectedExamPart}` : "Freies Gespräch";
+      const prepBtn = document.getElementById("prepBtn");
+      const promptCard = document.getElementById("examPromptCard");
+
+      if (selectedMode === "exam") {
+        const secs = selectedExamPart === 1 ? 240 : selectedExamPart === 2 ? 300 : 360;
+        prepBtn.style.display = document.getElementById("prepTimerCheck").checked ? "inline-flex" : "none";
+        promptCard.style.display = "block";
+        promptCard.innerHTML = `<strong style="color:var(--gold)">ÖSD ${selectedLevel} · Teil ${selectedExamPart}</strong><div class="muted" style="margin-top:4px;">Thema: <b>${topic}</b>. Ich unterbreche dich während der Prüfung nicht — die Korrektur & ÖSD-Punktevergabe folgen am Ende.</div>`;
+        startCountdown(secs);
+      } else {
+        prepBtn.style.display = "none";
+        promptCard.style.display = "none";
+        clearInterval(timerInterval);
+        document.getElementById("timerBadge").style.display = "none";
+      }
+
+      document.getElementById("messagesContainer").innerHTML = "";
+      switchView("chat");
+
+      const opening = selectedMode === "exam"
+        ? `Guten Tag! Willkommen zur mündlichen ÖSD-${selectedLevel}-Prüfung, Teil ${selectedExamPart}. Unser Thema lautet „${topic}“. Wenn Sie bereit sind, beginnen Sie gerne.`
+        : `Hey! Schön, dass du da bist. Lass uns auf ${selectedLevel}-Niveau über „${topic}“ quatschen${memChat ? " — ich habe auch unser verknüpftes Gespräch im Hinterkopf" : ""}. Wie siehst du das Thema?`;
+
+      addMessage("ai", opening, null);
+      if (getActiveProfile().settings.autoPlay) speakText(opening);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function renderCorrectionHtml(corr) {
+      if (!corr) return "";
+      let items = "";
+      if (Array.isArray(corr.mistakes) && corr.mistakes.length) {
+        items = corr.mistakes.map(m => `
+          <div class="mistake-item">
+            <div><span class="err-text">${escapeHtml(m.original)}</span> → <span class="fix-text">${escapeHtml(m.corrected)}</span></div>
+            <span class="why-text">${escapeHtml(m.reason)}</span>
+          </div>`).join("");
+      } else {
+        items = `<div class="muted" style="color:var(--emerald);">Sehr gut! Keine gravierenden Fehler gefunden.</div>`;
+      }
+      const overall = corr.wholeTextNote ? `<div class="whole-text-note"><strong style="color:var(--cyan);">Gesamteindruck & Stil:</strong> ${escapeHtml(corr.wholeTextNote)}</div>` : "";
+      return `<div class="correction-box"><div class="correction-title">🔍 Korrektur (Vorher → Besser)</div>${items}${overall}</div>`;
+    }
+
+    function addMessage(role, text, correction) {
+      const box = document.getElementById("messagesContainer");
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      const meta = `<div class="msg-meta"><span>${role === "user" ? getActiveProfile().name : "Lukas"}</span>${role === "ai" ? `<button class="btn btn-sm btn-ghost" style="padding:2px 7px;" onclick="speakText(this.dataset.t)" data-t="${escapeHtml(text)}">🔊</button>` : ""}</div>`;
+      div.innerHTML = meta + `<div>${escapeHtml(text).replace(/\n/g, "<br>")}</div>` + (correction ? renderCorrectionHtml(correction) : "");
+      box.appendChild(div);
+      document.getElementById("mainScroll").scrollTop = document.getElementById("mainScroll").scrollHeight;
+      if (currentSession) currentSession.messages.push({ role, text, correction });
+    }
+
+    async function callGemini(promptText, systemInstruction, jsonMode = false) {
+      const s = getActiveProfile().settings;
+      if (!s.geminiKey) {
+        throw new Error("Bitte trage zuerst deinen Gemini API Key in den Einstellungen ein.");
+      }
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.geminiModel)}:generateContent?key=${encodeURIComponent(s.geminiKey)}`;
+      const body = {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: "user", parts: [{ text: promptText }] }],
+        generationConfig: jsonMode ? { responseMimeType: "application/json", temperature: 0.7 } : { temperature: 0.75 }
+      };
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error("Gemini Fehler: " + res.status + " " + err.slice(0, 120));
+      }
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text || !currentSession) return;
+      input.value = "";
+      addMessage("user", text, null);
+
+      const s = getActiveProfile().settings;
+      const historySnippet = currentSession.messages.slice(-10).map(m => `${m.role === "user" ? "Lernender" : "Lukas"}: ${m.text}`).join("\n");
+      const sys = `Du bist Lukas, ein freundlicher, aber sehr genauer deutscher Gesprächspartner.
+Niveau: ${currentSession.level}.
+Modus: ${currentSession.mode === "exam" ? "ÖSD-Prüfung Teil " + currentSession.examPart : "Freies Gespräch unter Freunden"}.
+Persönlicher Coaching-Stil des Nutzers: ${s.coachingStyle}
+${currentSession.memorySummary ? "Kontext aus einem verknüpften früheren Gespräch: " + currentSession.memorySummary : ""}`;
+
+      try {
+        if (currentSession.mode === "free" && currentSession.corrTiming === "immediate") {
+          const prompt = `Bisheriger Verlauf:\n${historySnippet}\n\nAnalysiere die LETZTE Nachricht des Lernenden als Ganzes (auch Selbstkorrekturen berücksichtigen, nicht nachlässig sein!) und antworte dann interaktiv auf ${currentSession.level}-Niveau.
+Gib STRIKT JSON zurück:
+{
+  "correction": {
+    "mistakes": [{"original": "...", "corrected": "...", "reason": "..."}],
+    "wholeTextNote": "Kurzer Hinweis zu Textfluss, Stil oder Selbstkorrekturen"
+  },
+  "reply": "Deine natürliche, interaktive Antwort auf Deutsch"
+}`;
+          const raw = await callGemini(prompt, sys, true);
+          const parsed = JSON.parse(raw);
+          addMessage("ai", parsed.reply || "Interessanter Punkt!", parsed.correction);
+          if (s.autoPlay) speakText(parsed.reply);
+        } else {
+          const prompt = `Bisheriger Verlauf:\n${historySnippet}\n\nAntworte ${currentSession.mode === "exam" ? "als Prüfer im ÖSD-Kontext OHNE jetzt zu korrigieren" : "als natürlicher Freund ohne jetzt zu korrigieren (Korrektur folgt später)"}.`;
+          const reply = await callGemini(prompt, sys, false);
+          addMessage("ai", reply, null);
+          if (s.autoPlay) speakText(reply);
+        }
+      } catch (e) {
+        addMessage("ai", "⚠️ " + e.message, null);
+      }
+    }
+
+    async function finishAndGradeSession() {
+      if (!currentSession || currentSession.messages.length < 2) {
+        showToast("Führe erst ein kurzes Gespräch vor dem Bewerten.");
+        return;
+      }
+      clearInterval(timerInterval);
+      const transcript = currentSession.messages.map(m => `${m.role === "user" ? "Lernender" : "Lukas"}: ${m.text}`).join("\n");
+      const isExam = currentSession.mode === "exam";
+      const prompt = isExam
+        ? `Bewerte dieses ÖSD-${currentSession.level}-Prüfungsgespräch (Teil ${currentSession.examPart}) streng nach ÖSD-Kriterien. Gib STRIKT JSON zurück:
+{"overallScore": 0-100, "passed": true/false, "criteria": [{"name": "Aufgabenerfüllung & Kommunikation", "score": 0-25, "max": 25, "reason": "..."}, {"name": "Aussprache & Flüssigkeit", "score": 0-25, "max": 25, "reason": "..."}, {"name": "Wortschatz & Ausdruck", "score": 0-25, "max": 25, "reason": "..."}, {"name": "Grammatische Korrektheit", "score": 0-25, "max": 25, "reason": "..."}], "summary": "...", "mistakes": [{"original": "...", "corrected": "...", "reason": "..."}]}\n\nTranskript:\n${transcript}`
+        : `Bewerte dieses freie ${currentSession.level}-Gespräch streng von 0 bis 10 und sammle die wichtigsten Fehler. Gib STRIKT JSON zurück:
+{"overallScore": 0-10, "summary": "...", "mistakes": [{"original": "...", "corrected": "...", "reason": "..."}]}\n\nTranskript:\n${transcript}`;
+
+      showToast("Bewerte Gespräch…");
+      try {
+        const raw = await callGemini(prompt, "Du bist ein strenger ÖSD-Prüfer und Deutsch-Coach.", true);
+        currentSession.evaluation = JSON.parse(raw);
+      } catch (e) {
+        currentSession.evaluation = { summary: "Bewertung ohne API-Antwort gespeichert: " + e.message, overallScore: null, mistakes: [] };
+      }
+
+      const p = getActiveProfile();
+      p.history.unshift(currentSession);
+      saveStore();
+      showEvaluationModal(currentSession);
+    }
+
+    function showEvaluationModal(sess) {
+      const ev = sess.evaluation || {};
+      const isExam = sess.mode === "exam";
+      let html = `<h2 style="margin-top:0;">${isExam ? "🎓 ÖSD-Auswertung" : "⭐ Gesprächs-Auswertung"}</h2>`;
+      if (ev.overallScore != null) {
+        html += `<div class="badge ${isExam ? (ev.passed ? "green" : "red") : "gold"}" style="font-size:0.9rem;margin-bottom:10px;">
+          Gesamt: ${ev.overallScore}${isExam ? "/100 (" + (ev.passed ? "Bestanden" : "Nicht bestanden") + ")" : "/10"}
+        </div>`;
+      }
+      if (Array.isArray(ev.criteria)) {
+        html += ev.criteria.map(c => {
+          const pct = Math.min(100, Math.round((c.score / (c.max || 25)) * 100));
+          const col = pct >= 70 ? "var(--emerald)" : pct >= 55 ? "var(--gold)" : "var(--crimson)";
+          return `<div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;"><strong>${escapeHtml(c.name)}</strong><span>${c.score}/${c.max || 25}</span></div>
+            <div class="score-bar"><div style="width:${pct}%;background:${col};"></div></div>
+            <div class="muted" style="font-size:0.78rem;margin-top:2px;">${escapeHtml(c.reason)}</div>
+          </div>`;
+        }).join("");
+      }
+      if (ev.summary) html += `<p style="font-size:0.88rem;">${escapeHtml(ev.summary)}</p>`;
+      if (Array.isArray(ev.mistakes) && ev.mistakes.length) {
+        html += renderCorrectionHtml({ mistakes: ev.mistakes, wholeTextNote: "" });
+      }
+      html += `<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-sm btn-ghost" onclick="closeModal();switchView('history');">Zum Verlauf</button>
+        <button class="btn btn-sm btn-gold" onclick="closeModal()">Schließen</button>
+      </div>`;
+      document.getElementById("modalContent").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyContainer");
+      const hist = getActiveProfile().history;
+      if (!hist.length) {
+        box.innerHTML = `<p class="muted">Noch keine gespeicherten Gespräche in diesem Profil.</p>`;
+        return;
+      }
+      box.innerHTML = "";
+      hist.forEach(h => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+        const dt = new Date(h.timestamp).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        const score = h.evaluation?.overallScore != null ? `${h.evaluation.overallScore}${h.mode === "exam" ? "/100" : "/10"}` : "—";
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong>${escapeHtml(h.topic || "Gespräch")}</strong>
+          <span class="badge gold">${score}</span>
+        </div>
+        <div class="muted" style="margin-top:4px;font-size:0.78rem;">${dt} · ${h.level} · ${h.mode === "exam" ? "ÖSD Teil " + h.examPart : "Freies Gespräch"} · ${h.messages.length} Nachr.</div>`;
+
+        let pressTimer;
+        div.addEventListener("touchstart", () => { pressTimer = setTimeout(() => openHistoryMenu(h), 550); });
+        div.addEventListener("touchend", () => clearTimeout(pressTimer));
+        div.addEventListener("touchmove", () => clearTimeout(pressTimer));
+        div.addEventListener("contextmenu", e => { e.preventDefault(); openHistoryMenu(h); });
+        div.addEventListener("click", () => showHistoryDetail(h));
+        box.appendChild(div);
+      });
+    }
+
+    function openHistoryMenu(h) {
+      document.getElementById("modalContent").innerHTML = `
+        <h3 style="margin-top:0;">${escapeHtml(h.topic)}</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn btn-ghost" onclick="showHistoryDetail(getActiveProfile().history.find(x=>x.id==='${h.id}'))">👁 Ansehen</button>
+          <button class="btn btn-crimson" onclick="deleteHistoryItem('${h.id}')">🗑 Gespräch löschen</button>
+          <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+        </div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function deleteHistoryItem(id) {
+      const p = getActiveProfile();
+      p.history = p.history.filter(h => h.id !== id);
+      saveStore();
+      closeModal();
+      renderHistory();
+      showToast("Gespräch gelöscht.");
+    }
+
+    function showHistoryDetail(h) {
+      if (!h) return;
+      let msgsHtml = h.messages.map(m => `
+        <div class="msg ${m.role}" style="max-width:100%;margin-bottom:8px;">
+          <div class="msg-meta"><span>${m.role === "user" ? getActiveProfile().name : "Lukas"}</span></div>
+          <div>${escapeHtml(m.text)}</div>
+          ${m.correction ? renderCorrectionHtml(m.correction) : ""}
+        </div>`).join("");
+      let evHtml = h.evaluation?.mistakes?.length ? renderCorrectionHtml({ mistakes: h.evaluation.mistakes, wholeTextNote: h.evaluation.summary }) : "";
+      document.getElementById("modalContent").innerHTML = `<h3 style="margin-top:0;">${escapeHtml(h.topic)} (${h.level})</h3>${evHtml}<div style="margin-top:10px;">${msgsHtml}</div><div style="text-align:right;margin-top:10px;"><button class="btn btn-sm btn-gold" onclick="closeModal()">Schließen</button></div>`;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+    // Voice / Speech
+    function stopAudio() {
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+    }
+
+    async function speakText(text) {
+      stopAudio();
+      const s = getActiveProfile().settings;
+      if (s.voiceEngine === "elevenlabs" && s.elevenKey) {
+        try {
+          const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(s.elevenVoiceId || "JBFqnCBsd6RMkjVDRZzb")}`, {
+            method: "POST",
+            headers: { "xi-api-key": s.elevenKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ text, model_id: s.elevenModel || "eleven_flash_v2_5" })
+          });
+          if (!res.ok) throw new Error("ElevenLabs " + res.status);
+          const blob = await res.blob();
+          currentAudio = new Audio(URL.createObjectURL(blob));
+          currentAudio.playbackRate = Number(s.speechRate) || 1.05;
+          currentAudio.play();
+          return;
+        } catch (e) { showToast("ElevenLabs Fallback → Browser-Stimme"); }
+      }
+      if (s.voiceEngine === "google" && s.googleTtsKey) {
+        try {
+          const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(s.googleTtsKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              input: { text },
+              voice: { languageCode: "de-DE", name: s.googleVoice || "de-DE-Neural2-B" },
+              audioConfig: { audioEncoding: "MP3", speakingRate: Number(s.speechRate) || 1.05 }
+            })
+          });
+          if (!res.ok) throw new Error("Google TTS " + res.status);
+          const data = await res.json();
+          currentAudio = new Audio("data:audio/mp3;base64," + data.audioContent);
+          currentAudio.play();
+          return;
+        } catch (e) { showToast("Google TTS Fallback → Browser-Stimme"); }
+      }
+      if ("speechSynthesis" in window) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "de-DE";
+        u.rate = Number(s.speechRate) || 1.05;
+        speechSynthesis.speak(u);
+      }
+    }
+
+    function toggleMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast("Spracherkennung wird in diesem Browser nicht unterstützt."); return; }
+      if (isRecording && recognition) { recognition.stop(); return; }
+      recognition = new SR();
+      recognition.lang = "de-DE";
+      recognition.interimResults = false;
+      recognition.onstart = () => { isRecording = true; document.getElementById("micBtn").classList.add("recording"); };
+      recognition.onend = () => { isRecording = false; document.getElementById("micBtn").classList.remove("recording"); };
+      recognition.onresult = e => {
+        const transcript = e.results[0][0].transcript;
+        const inp = document.getElementById("chatInput");
+        inp.value = (inp.value ? inp.value + " " : "") + transcript;
+      };
+      recognition.start();
+    }
+
+    // Profiles & Settings
+    function loadSettingsIntoUI() {
+      const p = getActiveProfile();
+      const s = p.settings;
+      document.getElementById("activeProfileName").textContent = p.name;
+      const sel = document.getElementById("profileSelect");
+      sel.innerHTML = store.profiles.map(pr => `<option value="${pr.id}" ${pr.id === p.id ? "selected" : ""}>${escapeHtml(pr.name)}</option>`).join("");
+      document.getElementById("geminiKeyInput").value = s.geminiKey || "";
+      document.getElementById("geminiModelSelect").value = s.geminiModel || "gemini-2.5-flash";
+      document.getElementById("coachingStyleInput").value = s.coachingStyle || "";
+      document.getElementById("voiceEngineSelect").value = s.voiceEngine || "elevenlabs";
+      document.getElementById("elevenKeyInput").value = s.elevenKey || "";
+      document.getElementById("elevenVoiceIdInput").value = s.elevenVoiceId || "JBFqnCBsd6RMkjVDRZzb";
+      document.getElementById("elevenModelSelect").value = s.elevenModel || "eleven_flash_v2_5";
+      document.getElementById("googleTtsKeyInput").value = s.googleTtsKey || "";
+      document.getElementById("googleVoiceSelect").value = s.googleVoice || "de-DE-Neural2-B";
+      document.getElementById("speechRateInput").value = s.speechRate || 1.05;
+      document.getElementById("rateLabel").textContent = (s.speechRate || 1.05) + "x";
+      document.getElementById("autoPlayCheck").checked = s.autoPlay !== false;
+      document.getElementById("snowCheck").checked = s.snow !== false;
+      toggleVoicePanels();
+    }
+
+    function toggleVoicePanels() {
+      const eng = document.getElementById("voiceEngineSelect").value;
+      document.getElementById("elevenPanel").style.display = eng === "elevenlabs" ? "block" : "none";
+      document.getElementById("googlePanel").style.display = eng === "google" ? "block" : "none";
+    }
+
+    function saveSettings() {
+      const s = getActiveProfile().settings;
+      s.geminiKey = document.getElementById("geminiKeyInput").value.trim();
+      s.geminiModel = document.getElementById("geminiModelSelect").value;
+      s.coachingStyle = document.getElementById("coachingStyleInput").value;
+      s.voiceEngine = document.getElementById("voiceEngineSelect").value;
+      s.elevenKey = document.getElementById("elevenKeyInput").value.trim();
+      s.elevenVoiceId = document.getElementById("elevenVoiceIdInput").value.trim();
+      s.elevenModel = document.getElementById("elevenModelSelect").value;
+      s.googleTtsKey = document.getElementById("googleTtsKeyInput").value.trim();
+      s.googleVoice = document.getElementById("googleVoiceSelect").value;
+      s.speechRate = Number(document.getElementById("speechRateInput").value) || 1.05;
+      s.autoPlay = document.getElementById("autoPlayCheck").checked;
+      s.snow = document.getElementById("snowCheck").checked;
+      saveStore();
+    }
+
+    function appendStyleChip(txt) {
+      const ta = document.getElementById("coachingStyleInput");
+      ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + txt;
+      saveSettings();
+      showToast("Coaching-Stil ergänzt");
+    }
+
+    function switchProfile(id) {
+      store.activeProfileId = id;
+      saveStore();
+      loadSettingsIntoUI();
+      showToast("Profil gewechselt: " + getActiveProfile().name);
+    }
+    function createProfilePrompt() {
+      const name = prompt("Name für das neue Profil:");
+      if (!name || !name.trim()) return;
+      const p = defaultProfile(name.trim());
+      store.profiles.push(p);
+      store.activeProfileId = p.id;
+      saveStore();
+      loadSettingsIntoUI();
+    }
+    function renameProfilePrompt() {
+      const p = getActiveProfile();
+      const name = prompt("Neuer Name:", p.name);
+      if (!name || !name.trim()) return;
+      p.name = name.trim();
+      saveStore();
+      loadSettingsIntoUI();
+    }
+    function deleteActiveProfile() {
+      if (store.profiles.length <= 1) { showToast("Mindestens ein Profil muss bleiben."); return; }
+      if (!confirm("Aktives Profil und seinen Verlauf wirklich löschen?")) return;
+      store.profiles = store.profiles.filter(p => p.id !== store.activeProfileId);
+      store.activeProfileId = store.profiles[0].id;
+      saveStore();
+      loadSettingsIntoUI();
+    }
+
+    // Export
+    function downloadSelf() {
+      const blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "index.html";
+      a.click();
+    }
+    function downloadManifest() {
+      const manifest = {
+        name: "WinterTalk — ÖSD B2/C1 Deutsch-Coach",
+        short_name: "WinterTalk",
+        start_url: "./index.html",
+        display: "standalone",
+        background_color: "#071522",
+        theme_color: "#0b1d2e",
+        icons: []
+      };
+      const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "manifest.json";
+      a.click();
+    }
+
+    // Snowfall
+    const canvas = document.getElementById("snowCanvas");
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+    let snowAnim = null;
+    function resizeSnow() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    function initSnow() {
+      resizeSnow();
+      flakes = Array.from({ length: 42 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.5 + 0.8,
+        d: Math.random() * 0.8 + 0.35
+      }));
+    }
+    function drawSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (getActiveProfile().settings.snow !== false) {
+        ctx.fillStyle = "rgba(224, 242, 254, 0.55)";
+        ctx.beginPath();
+        for (const f of flakes) {
+          ctx.moveTo(f.x, f.y);
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          f.y += f.d;
+          f.x += Math.sin(f.y * 0.01) * 0.3;
+          if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+        }
+        ctx.fill();
+      }
+      snowAnim = requestAnimationFrame(drawSnow);
+    }
+    function toggleSnow() { if (!getActiveProfile().settings.snow) ctx.clearRect(0, 0, canvas.width, canvas.height); }
+    window.addEventListener("resize", resizeSnow);
+
+    // Boot
+    renderTopics();
+    renderMemoryOptions();
+    loadSettingsIntoUI();
+    initSnow();
+    drawSnow();
+  </script>
+</body>
+</html>
