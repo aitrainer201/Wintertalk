@@ -957,7 +957,7 @@
     <!-- Composer (only visible in chat view) -->
     <div class="composer-wrap" id="composerWrap" style="display:none;flex-direction:column;align-items:stretch;gap:6px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span class="mic-status-pill" id="micStatusPill">🔴 Mikrofon aktiv — <span id="micCountdown">60</span>s</span>
+        <span class="mic-status-pill" id="micStatusPill">🔴 Mikrofon aktiv — <span id="micLabel">Wartet 60s nach Pause</span></span>
       </div>
       <div style="display:flex;align-items:flex-end;gap:8px;width:100%;">
         <button class="mic-btn" id="micBtn" title="Sprechen (bleibt mind. 60 Sek. an)" onclick="toggleMic()">🎤</button>
@@ -1368,6 +1368,7 @@
       const input = document.getElementById("chatInput");
       const text = input.value.trim();
       if (!text || !currentSession) return;
+      if (isRecording) stopMicCompletely();
       input.value = "";
       addMessage("user", text, null);
 
@@ -1652,13 +1653,21 @@ Gib STRIKT JSON zurück:
       }
     }
 
-    let micTargetEndTime = 0;
+    const MIC_SILENCE_HOLD_MS = 60000;
+    let micSilenceDeadline = 0;
     let micTimerInt = null;
     let micUserStopped = false;
 
+    function resetMicSilenceTimer() {
+      if (!isRecording) return;
+      micSilenceDeadline = Date.now() + MIC_SILENCE_HOLD_MS;
+      const lbl = document.getElementById("micLabel");
+      if (lbl) lbl.textContent = "Wartet 60s nach Pause";
+    }
+
     function stopMicCompletely() {
       micUserStopped = true;
-      micTargetEndTime = 0;
+      micSilenceDeadline = 0;
       clearInterval(micTimerInt);
       micTimerInt = null;
       const pill = document.getElementById("micStatusPill");
@@ -1681,29 +1690,31 @@ Gib STRIKT JSON zurück:
       }
 
       micUserStopped = false;
-      micTargetEndTime = Date.now() + 60000; // stay active at least 60 seconds
       isRecording = true;
+      micSilenceDeadline = Date.now() + MIC_SILENCE_HOLD_MS;
       document.getElementById("micBtn").classList.add("recording");
       const pill = document.getElementById("micStatusPill");
-      const cd = document.getElementById("micCountdown");
+      const lbl = document.getElementById("micLabel");
       if (pill) pill.classList.add("active");
+      if (lbl) lbl.textContent = "Wartet 60s nach Pause";
 
       clearInterval(micTimerInt);
       micTimerInt = setInterval(() => {
-        const left = Math.max(0, Math.ceil((micTargetEndTime - Date.now()) / 1000));
-        if (cd) cd.textContent = String(left);
+        const left = Math.max(0, Math.ceil((micSilenceDeadline - Date.now()) / 1000));
+        if (lbl) lbl.textContent = `Pause-Timer: ${left}s`;
         if (left <= 0) {
           stopMicCompletely();
-          showToast("60 Sekunden vorbei — Mikrofon pausiert.");
+          showToast("60s ohne Sprache — Mikrofon ausgeschaltet.");
         }
       }, 250);
 
       recognition = new SR();
       recognition.lang = "de-DE";
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
 
       recognition.onresult = e => {
+        resetMicSilenceTimer();
         let added = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (e.results[i].isFinal) {
@@ -1724,8 +1735,8 @@ Gib STRIKT JSON zurück:
       };
 
       recognition.onend = () => {
-        // Keep restarting automatically while inside the 60s window unless user hit Stop
-        if (!micUserStopped && Date.now() < micTargetEndTime) {
+        // Stay on after silence for up to 60s from the last speech activity
+        if (!micUserStopped && Date.now() < micSilenceDeadline) {
           try { recognition.start(); } catch (err) {}
         } else {
           stopMicCompletely();
