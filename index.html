@@ -261,43 +261,127 @@
     .badge.red { background: rgba(230, 80, 95, 0.2); color: #ff8e99; border-color: rgba(230, 80, 95, 0.45); }
     .badge.green { background: rgba(52, 211, 153, 0.18); color: var(--emerald); border-color: rgba(52, 211, 153, 0.4); }
 
+    /* Festive Winter & Christmas Hero / Home Enhancements */
+    .winter-hero {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(16, 52, 74, 0.92), rgba(12, 34, 52, 0.95) 55%, rgba(88, 28, 42, 0.65));
+      border: 1px solid rgba(245, 196, 81, 0.38);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .winter-hero::before {
+      content: "❄️ ✨ 🎄 ⛄ ❄️";
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      font-size: 0.85rem;
+      opacity: 0.7;
+      letter-spacing: 3px;
+    }
+    .festive-lights {
+      display: flex;
+      justify-content: space-around;
+      margin: -6px 0 12px;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(245, 196, 81, 0.25);
+      font-size: 0.85rem;
+      letter-spacing: 6px;
+      opacity: 0.85;
+    }
+    .festive-icon {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: radial-gradient(circle at 30% 30%, rgba(245,196,81,0.32), rgba(56,217,217,0.18));
+      border: 1px solid rgba(245,196,81,0.4);
+      box-shadow: 0 0 12px rgba(245,196,81,0.2);
+      font-size: 1.05rem;
+    }
+
+    /* Modern Messaging Bubble Interface */
     .messages {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       min-height: 260px;
-      padding-bottom: 12px;
+      padding: 8px 4px 18px;
+    }
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+    .msg-row.user { justify-content: flex-end; }
+    .msg-row.ai { justify-content: flex-start; }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    }
+    .avatar.ai {
+      background: linear-gradient(135deg, #38d9d9, #0ea5e9);
+      border: 1.5px solid rgba(255,255,255,0.45);
+    }
+    .avatar.user {
+      background: linear-gradient(135deg, #f5c451, #e6505f);
+      border: 1.5px solid rgba(255,255,255,0.45);
     }
     .msg {
-      max-width: 88%;
-      padding: 12px 14px;
-      border-radius: 16px;
+      max-width: 78%;
+      padding: 12px 15px;
+      border-radius: 20px;
       line-height: 1.5;
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       position: relative;
       word-wrap: break-word;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.28);
     }
     .msg.user {
-      align-self: flex-end;
-      background: linear-gradient(135deg, rgba(230, 80, 95, 0.28), rgba(190, 46, 65, 0.22));
-      border: 1px solid rgba(230, 80, 95, 0.45);
-      border-bottom-right-radius: 4px;
+      background: linear-gradient(135deg, #be2e41 0%, #9b1d30 100%);
+      border: 1px solid rgba(255, 160, 170, 0.38);
+      border-bottom-right-radius: 5px;
+      color: #fff;
     }
     .msg.ai {
-      align-self: flex-start;
-      background: rgba(15, 42, 61, 0.88);
-      border: 1px solid rgba(56, 217, 217, 0.35);
-      border-bottom-left-radius: 4px;
+      background: linear-gradient(135deg, rgba(16, 56, 78, 0.96) 0%, rgba(11, 35, 52, 0.96) 100%);
+      border: 1px solid rgba(56, 217, 217, 0.42);
+      border-bottom-left-radius: 5px;
+      color: #f0f9ff;
     }
     .msg-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       font-size: 0.72rem;
-      color: var(--muted);
+      color: rgba(240, 249, 255, 0.78);
     }
+    .msg-time { font-size: 0.68rem; opacity: 0.75; margin-top: 4px; text-align: right; }
+    .mic-status-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(230, 80, 95, 0.25);
+      border: 1px solid rgba(230, 80, 95, 0.6);
+      color: #ffd1d6;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .mic-status-pill.active { display: inline-flex; }
 
     /* Colorful Mistake Corrections */
     .correction-box {
@@ -574,45 +658,46 @@
 
     <nav class="top-nav">
       <button class="nav-btn active" data-view="setup" onclick="switchView('setup')">🏠 Start</button>
-      <button class="nav-btn" data-view="chat" onclick="switchView('chat')">💬 Chat</button>
+      <button class="nav-btn" data-view="examcenter" onclick="switchView('examcenter')">🎓 Exam Center</button>
       <button class="nav-btn" data-view="topics" onclick="switchView('topics')">📚 Themen (66)</button>
       <button class="nav-btn" data-view="history" onclick="switchView('history')">🕘 Verlauf</button>
       <button class="nav-btn" data-view="settings" onclick="switchView('settings')">⚙️ Einstellungen</button>
     </nav>
 
     <main id="mainScroll">
-      <!-- SETUP VIEW -->
+      <!-- SETUP / HOME VIEW (Winter & Christmas Free Talk Hub + Recent History) -->
       <section class="view active" id="view-setup">
-        <div class="card">
-          <h2>🎄 Willkommen bei WinterTalk</h2>
-          <p class="muted" style="margin:0 0 12px;">Wähle dein Sprachniveau, den Modus und optional ein Thema oder ein früheres Gespräch, an das ich mich erinnern soll.</p>
+        <div class="winter-hero">
+          <div class="festive-lights">🔴 🟡 🟢 🔵 🟡 🔴 🟢</div>
+          <h2 style="margin:0 0 6px;font-size:1.25rem;display:flex;align-items:center;gap:10px;">
+            <span class="festive-icon">🎄</span>
+            <span>WinterTalk — Dein Winter-Deutsch-Coach</span>
+          </h2>
+          <p class="muted" style="margin:0 0 12px;">✨ Frohe Winterzeit! Starte hier ein entspanntes <strong>Freies Gespräch</strong> oder wechsle ins <strong>Exam Center</strong> für echte ÖSD B2/C1-Prüfungssimulationen.</p>
 
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-gold" onclick="selectMode('free'); document.getElementById('selectedTopicInput').focus();">☕ Freies Gespräch</button>
+            <button class="btn btn-crimson" onclick="switchView('examcenter')">🎓 Zum Exam Center</button>
+            <button class="btn btn-ghost" onclick="switchView('topics')">📚 66 Themen</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="festive-icon">☕</span> Freies Gespräch starten</h2>
           <label class="field">1. Sprachniveau</label>
           <div class="grid-2" style="margin-bottom:12px;">
             <button class="choice-card selected" id="lvl-B2" onclick="selectLevel('B2')">
-              <strong>ÖSD B2</strong>
+              <strong>❄️ ÖSD B2</strong>
               <span>Selbstständige Sprachverwendung, flüssig & präzise</span>
             </button>
             <button class="choice-card" id="lvl-C1" onclick="selectLevel('C1')">
-              <strong>ÖSD C1</strong>
+              <strong>⭐ ÖSD C1</strong>
               <span>Fachkundig, idiomatisch & argumentativ stark</span>
             </button>
           </div>
 
-          <label class="field">2. Modus wählen</label>
-          <div class="grid-2" style="margin-bottom:12px;">
-            <button class="choice-card selected" id="mode-free" onclick="selectMode('free')">
-              <strong>☕ Freies Gespräch</strong>
-              <span>Natürliches Freundes-Tempo, interaktiv & direktes Feedback</span>
-            </button>
-            <button class="choice-card" id="mode-exam" onclick="selectMode('exam')">
-              <strong>🎓 ÖSD-Prüfungssimulation</strong>
-              <span>Original-Teile, Timer & ÖSD-Kriterien-Bewertung (100 Pkt.)</span>
-            </button>
-          </div>
-
           <div id="freeOptions">
-            <label class="field">3. Wann möchtest du Korrekturen sehen?</label>
+            <label class="field">2. Wann möchtest du Korrekturen sehen?</label>
             <div class="grid-2" style="margin-bottom:12px;">
               <button class="choice-card selected" id="corr-immediate" onclick="selectCorrTiming('immediate')">
                 <strong>⚡ Sofort nach jeder Nachricht</strong>
@@ -625,38 +710,76 @@
             </div>
           </div>
 
-          <div id="examOptions" style="display:none;">
-            <label class="field">3. ÖSD-Prüfungsteil</label>
-            <div class="grid-3" style="margin-bottom:12px;">
-              <button class="choice-card selected" id="part-1" onclick="selectExamPart(1)">
-                <strong>Teil 1</strong>
-                <span>Vorstellen / Erfahrung / Thema (ca. 3–4 Min.)</span>
-              </button>
-              <button class="choice-card" id="part-2" onclick="selectExamPart(2)">
-                <strong>Teil 2</strong>
-                <span>Diskussion / Aushandeln / Standpunkt (ca. 4–5 Min.)</span>
-              </button>
-              <button class="choice-card" id="part-3" onclick="selectExamPart(3)">
-                <strong>Teil 3</strong>
-                <span>Präsentation / Stellungnahme (ca. 5–6 Min.)</span>
-              </button>
-            </div>
-            <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input type="checkbox" id="prepTimerCheck" style="width:auto;margin:0;" />
-              15-Minuten-Vorbereitungszeit vor dem Start einblenden
-            </label>
-          </div>
+          <label class="field" style="margin-top:8px;">🎁 Thema (optional — oder aus „Themen“ wählen)</label>
+          <input type="text" id="selectedTopicInput" placeholder="z. B. Weihnachten, Homeoffice, Klimaschutz, Wohnungssuche…" />
 
-          <label class="field" style="margin-top:8px;">Thema (optional — oder aus „Themen“ wählen)</label>
-          <input type="text" id="selectedTopicInput" placeholder="z. B. Homeoffice, Klimaschutz, Wohnungssuche…" />
-
-          <label class="field">Erinnerung an früheres Gespräch verknüpfen (optional)</label>
+          <label class="field">🎄 Erinnerung an früheres Gespräch verknüpfen (optional)</label>
           <select id="memorySelect"><option value="">— Kein früheres Gespräch verknüpfen —</option></select>
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
-            <button class="btn btn-gold" style="flex:1;" onclick="startSession()">🚀 Gespräch starten</button>
-            <button class="btn btn-ghost" onclick="switchView('topics')">📚 Thema suchen</button>
+            <button class="btn btn-gold" style="flex:1;" onclick="selectMode('free'); startSession();">🚀 Freies Gespräch starten</button>
           </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h2 style="margin:0;"><span class="festive-icon">🕘</span> Letzte Gespräche</h2>
+            <button class="btn btn-sm btn-ghost" onclick="switchView('history')">Alle ansehen →</button>
+          </div>
+          <div id="homeHistoryPreview"><p class="muted">Noch keine Gespräche gespeichert.</p></div>
+        </div>
+      </section>
+
+      <!-- EXAM CENTER VIEW (Replaces Chat tab in nav; houses ÖSD Exam Mocks) -->
+      <section class="view" id="view-examcenter">
+        <div class="winter-hero">
+          <div class="festive-lights">❄️ 🎓 ⭐ 🎄 ⭐ 🎓 ❄️</div>
+          <h2 style="margin:0 0 6px;display:flex;align-items:center;gap:10px;">
+            <span class="festive-icon">🎓</span>
+            <span>ÖSD Exam Center (B2 / C1)</span>
+          </h2>
+          <p class="muted" style="margin:0;">Realistische mündliche Prüfungssimulationen mit Timer, ohne Unterbrechung — inkl. ÖSD-Kriterien-Auswertung (100 Punkte).</p>
+        </div>
+
+        <div class="card">
+          <h2>Prüfungssimulation konfigurieren</h2>
+          <label class="field">1. Prüfungsniveau</label>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <button class="choice-card selected" id="exam-lvl-B2" onclick="selectLevel('B2'); syncExamLvlUI();">
+              <strong>ÖSD B2 Zertifikat</strong>
+              <span>Mind. 60/100 Pkt. zum Bestehen</span>
+            </button>
+            <button class="choice-card" id="exam-lvl-C1" onclick="selectLevel('C1'); syncExamLvlUI();">
+              <strong>ÖSD C1 Zertifikat</strong>
+              <span>Hohes akademisches & idiomatisches Niveau</span>
+            </button>
+          </div>
+
+          <label class="field">2. Prüfungsteil wählen</label>
+          <div class="grid-3" style="margin-bottom:12px;">
+            <button class="choice-card selected" id="part-1" onclick="selectExamPart(1)">
+              <strong>Teil 1</strong>
+              <span>Vorstellen / Erfahrung / Thema (ca. 3–4 Min.)</span>
+            </button>
+            <button class="choice-card" id="part-2" onclick="selectExamPart(2)">
+              <strong>Teil 2</strong>
+              <span>Diskussion / Aushandeln / Standpunkt (ca. 4–5 Min.)</span>
+            </button>
+            <button class="choice-card" id="part-3" onclick="selectExamPart(3)">
+              <strong>Teil 3</strong>
+              <span>Präsentation / Stellungnahme (ca. 5–6 Min.)</span>
+            </button>
+          </div>
+
+          <label class="field">Prüfungsthema (optional)</label>
+          <input type="text" id="examTopicInput" placeholder="z. B. Homeoffice, Künstliche Intelligenz, Umwelt…" />
+
+          <label class="field" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+            <input type="checkbox" id="prepTimerCheck" style="width:auto;margin:0;" />
+            15-Minuten-Vorbereitungszeit vor dem Start einblenden
+          </label>
+
+          <button class="btn btn-crimson" style="width:100%;" onclick="startExamMock()">🎯 ÖSD-Prüfungssimulation starten</button>
         </div>
       </section>
 
@@ -726,8 +849,9 @@
             <button class="btn btn-sm btn-ghost" onclick="toggleReveal('geminiSavedFull')">👁 Vollständigen Key anzeigen/verstecken</button>
           </div>
           <div id="geminiStatusBox" class="correction-box" style="margin-top:6px;">
-            <div class="correction-title">Gespeicherter Gemini-Status</div>
+            <div class="correction-title">🔔 Gemini API & Modell-Diagnose</div>
             <div id="geminiStatusSummary" class="muted">Noch kein Key getestet & gespeichert.</div>
+            <div id="geminiDiagDetail" style="margin-top:6px;font-size:0.82rem;white-space:pre-wrap;"></div>
             <div id="geminiSavedFull" style="display:none;margin-top:6px;word-break:break-all;font-family:monospace;font-size:0.82rem;color:var(--cyan);"></div>
           </div>
         </div>
@@ -831,15 +955,20 @@
     </main>
 
     <!-- Composer (only visible in chat view) -->
-    <div class="composer-wrap" id="composerWrap" style="display:none;">
-      <button class="mic-btn" id="micBtn" title="Sprechen" onclick="toggleMic()">🎤</button>
-      <textarea id="chatInput" rows="1" placeholder="Schreib oder sprich auf Deutsch…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
-      <button class="btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    <div class="composer-wrap" id="composerWrap" style="display:none;flex-direction:column;align-items:stretch;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="mic-status-pill" id="micStatusPill">🔴 Mikrofon aktiv — <span id="micCountdown">60</span>s</span>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px;width:100%;">
+        <button class="mic-btn" id="micBtn" title="Sprechen (bleibt mind. 60 Sek. an)" onclick="toggleMic()">🎤</button>
+        <textarea id="chatInput" rows="1" placeholder="Schreib oder sprich auf Deutsch…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+        <button class="btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
     </div>
 
     <nav class="bottom-nav">
       <button class="active" data-view="setup" onclick="switchView('setup')"><span class="ico">🏠</span>Start</button>
-      <button data-view="chat" onclick="switchView('chat')"><span class="ico">💬</span>Chat</button>
+      <button data-view="examcenter" onclick="switchView('examcenter')"><span class="ico">🎓</span>Exam Center</button>
       <button data-view="topics" onclick="switchView('topics')"><span class="ico">📚</span>Themen</button>
       <button data-view="history" onclick="switchView('history')"><span class="ico">🕘</span>Verlauf</button>
       <button data-view="settings" onclick="switchView('settings')"><span class="ico">⚙️</span>Optionen</button>
@@ -962,7 +1091,8 @@
       document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === name));
       document.getElementById("composerWrap").style.display = name === "chat" ? "flex" : "none";
       if (name === "history") renderHistory();
-      if (name === "setup") renderMemoryOptions();
+      if (name === "setup") { renderMemoryOptions(); renderHomeHistoryPreview(); }
+      if (name === "examcenter") syncExamLvlUI();
       if (name === "settings") loadSettingsIntoUI();
     }
 
@@ -982,6 +1112,44 @@
       selectedCorrTiming = t;
       document.getElementById("corr-immediate").classList.toggle("selected", t === "immediate");
       document.getElementById("corr-end").classList.toggle("selected", t === "end");
+    }
+    function syncExamLvlUI() {
+      const b2 = document.getElementById("exam-lvl-B2");
+      const c1 = document.getElementById("exam-lvl-C1");
+      if (b2 && c1) {
+        b2.classList.toggle("selected", selectedLevel === "B2");
+        c1.classList.toggle("selected", selectedLevel === "C1");
+      }
+    }
+    function startExamMock() {
+      selectMode("exam");
+      const t = document.getElementById("examTopicInput").value.trim();
+      if (t) document.getElementById("selectedTopicInput").value = t;
+      startSession();
+    }
+    function renderHomeHistoryPreview() {
+      const el = document.getElementById("homeHistoryPreview");
+      if (!el) return;
+      const hist = getActiveProfile().history.slice(0, 3);
+      if (!hist.length) {
+        el.innerHTML = `<p class="muted" style="margin:0;">Noch keine Gespräche gespeichert. Starte oben dein erstes Winter-Gespräch! ❄️</p>`;
+        return;
+      }
+      el.innerHTML = "";
+      hist.forEach(h => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+        div.style.marginBottom = "8px";
+        const dt = new Date(h.timestamp).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        const score = h.evaluation?.overallScore != null ? `${h.evaluation.overallScore}${h.mode === "exam" ? "/100" : "/10"}` : "—";
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong>${escapeHtml(h.topic || "Gespräch")}</strong>
+          <span class="badge gold">${score}</span>
+        </div>
+        <div class="muted" style="margin-top:3px;font-size:0.76rem;">${dt} · ${h.level} · ${h.mode === "exam" ? "🎓 ÖSD T" + h.examPart : "☕ Freies Gespräch"}</div>`;
+        div.onclick = () => showHistoryDetail(h);
+        el.appendChild(div);
+      });
     }
     function selectExamPart(p) {
       selectedExamPart = p;
@@ -1128,11 +1296,27 @@
 
     function addMessage(role, text, correction) {
       const box = document.getElementById("messagesContainer");
+      const row = document.createElement("div");
+      row.className = "msg-row " + role;
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar " + role;
+      avatar.textContent = role === "ai" ? "⛄" : "🧑";
+
       const div = document.createElement("div");
       div.className = "msg " + role;
-      const meta = `<div class="msg-meta"><span>${role === "user" ? getActiveProfile().name : "Lukas"}</span>${role === "ai" ? `<button class="btn btn-sm btn-ghost" style="padding:2px 7px;" onclick="speakText(this.dataset.t)" data-t="${escapeHtml(text)}">🔊</button>` : ""}</div>`;
-      div.innerHTML = meta + `<div>${escapeHtml(text).replace(/\n/g, "<br>")}</div>` + (correction ? renderCorrectionHtml(correction) : "");
-      box.appendChild(div);
+      const nowTime = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+      const meta = `<div class="msg-meta"><span><strong>${role === "user" ? escapeHtml(getActiveProfile().name) : "Lukas (Coach)"}</strong></span>${role === "ai" ? `<button class="btn btn-sm btn-ghost" style="padding:2px 7px;border-radius:999px;" onclick="speakText(this.dataset.t)" data-t="${escapeHtml(text)}">🔊</button>` : ""}</div>`;
+      div.innerHTML = meta + `<div>${escapeHtml(text).replace(/\n/g, "<br>")}</div>` + (correction ? renderCorrectionHtml(correction) : "") + `<div class="msg-time">${nowTime}</div>`;
+
+      if (role === "ai") {
+        row.appendChild(avatar);
+        row.appendChild(div);
+      } else {
+        row.appendChild(div);
+        row.appendChild(avatar);
+      }
+      box.appendChild(row);
       document.getElementById("mainScroll").scrollTop = document.getElementById("mainScroll").scrollHeight;
       if (currentSession) currentSession.messages.push({ role, text, correction });
     }
@@ -1445,22 +1629,87 @@ Gib STRIKT JSON zurück:
       }
     }
 
+    let micTargetEndTime = 0;
+    let micTimerInt = null;
+    let micUserStopped = false;
+
+    function stopMicCompletely() {
+      micUserStopped = true;
+      micTargetEndTime = 0;
+      clearInterval(micTimerInt);
+      micTimerInt = null;
+      const pill = document.getElementById("micStatusPill");
+      if (pill) pill.classList.remove("active");
+      document.getElementById("micBtn").classList.remove("recording");
+      isRecording = false;
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+    }
+
     function toggleMic() {
       stopAudio();
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { showToast("Spracherkennung wird in diesem Browser nicht unterstützt."); return; }
-      if (isRecording && recognition) { recognition.stop(); return; }
+      if (isRecording) {
+        stopMicCompletely();
+        showToast("Mikrofon gestoppt.");
+        return;
+      }
+
+      micUserStopped = false;
+      micTargetEndTime = Date.now() + 60000; // stay active at least 60 seconds
+      isRecording = true;
+      document.getElementById("micBtn").classList.add("recording");
+      const pill = document.getElementById("micStatusPill");
+      const cd = document.getElementById("micCountdown");
+      if (pill) pill.classList.add("active");
+
+      clearInterval(micTimerInt);
+      micTimerInt = setInterval(() => {
+        const left = Math.max(0, Math.ceil((micTargetEndTime - Date.now()) / 1000));
+        if (cd) cd.textContent = String(left);
+        if (left <= 0) {
+          stopMicCompletely();
+          showToast("60 Sekunden vorbei — Mikrofon pausiert.");
+        }
+      }, 250);
+
       recognition = new SR();
       recognition.lang = "de-DE";
+      recognition.continuous = true;
       recognition.interimResults = false;
-      recognition.onstart = () => { isRecording = true; document.getElementById("micBtn").classList.add("recording"); };
-      recognition.onend = () => { isRecording = false; document.getElementById("micBtn").classList.remove("recording"); };
+
       recognition.onresult = e => {
-        const transcript = e.results[0][0].transcript;
-        const inp = document.getElementById("chatInput");
-        inp.value = (inp.value ? inp.value + " " : "") + transcript;
+        let added = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) {
+            added += e.results[i][0].transcript + " ";
+          }
+        }
+        if (added.trim()) {
+          const inp = document.getElementById("chatInput");
+          inp.value = (inp.value ? inp.value + " " : "") + added.trim();
+        }
       };
-      recognition.start();
+
+      recognition.onerror = e => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          stopMicCompletely();
+          showToast("Mikrofon-Berechtigung verweigert.");
+        }
+      };
+
+      recognition.onend = () => {
+        // Keep restarting automatically while inside the 60s window unless user hit Stop
+        if (!micUserStopped && Date.now() < micTargetEndTime) {
+          try { recognition.start(); } catch (err) {}
+        } else {
+          stopMicCompletely();
+        }
+      };
+
+      try { recognition.start(); } catch (e) {}
     }
 
     // Profiles & Settings
@@ -1551,9 +1800,17 @@ Gib STRIKT JSON zurück:
         s.geminiVerified = true;
         saveStore();
         renderGeminiStatusUI();
+        const diag = document.getElementById("geminiDiagDetail");
+        if (diag) {
+          diag.innerHTML = `<span style="color:var(--emerald);font-weight:700;">✅ Modell <b>${escapeHtml(model)}</b> antwortet erfolgreich!</span>`;
+        }
         showToast("API Key erfolgreich getestet und gespeichert!");
       } catch (e) {
-        showToast("Test fehlgeschlagen: " + e.message);
+        const diag = document.getElementById("geminiDiagDetail");
+        if (diag) {
+          diag.innerHTML = `<span style="color:#ff7b89;font-weight:700;">❌ Modell <b>${escapeHtml(model)}</b> funktioniert nicht:</span>\n${escapeHtml(e.message)}`;
+        }
+        showToast("Test fehlgeschlagen — siehe Diagnose-Box");
       } finally {
         btn.disabled = false;
         btn.textContent = "🧪 Testen & Speichern";
@@ -1754,6 +2011,7 @@ Gib STRIKT JSON zurück:
     // Boot
     renderTopics();
     renderMemoryOptions();
+    renderHomeHistoryPreview();
     loadSettingsIntoUI();
     initSnow();
     drawSnow();
