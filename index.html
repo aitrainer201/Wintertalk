@@ -1382,7 +1382,7 @@ ${currentSession.memorySummary ? "Kontext aus einem verknüpften früheren Gespr
 
       try {
         if (currentSession.mode === "free" && currentSession.corrTiming === "immediate") {
-          const prompt = `Bisheriger Verlauf:\n${historySnippet}\n\nAnalysiere die LETZTE Nachricht des Lernenden als Ganzes (auch Selbstkorrekturen berücksichtigen, nicht nachlässig sein!) und antworte dann interaktiv auf ${currentSession.level}-Niveau.
+          const prompt = `Bisheriger Verlauf:\n${historySnippet}\n\nAnalysiere die LETZTE Nachricht des Lernenden als Ganzes (auch Selbstkorrekturen berücksichtigen). IGNORIERE Zeichensetzung (Interpunktion), Groß-/Kleinschreibung und Tipp-/Transkriptionsformatierung komplett — melde KEINE Fehler dazu. und antworte dann interaktiv auf ${currentSession.level}-Niveau.
 Gib STRIKT JSON zurück:
 {
   "correction": {
@@ -1415,9 +1415,9 @@ Gib STRIKT JSON zurück:
       const transcript = currentSession.messages.map(m => `${m.role === "user" ? "Lernender" : "Lukas"}: ${m.text}`).join("\n");
       const isExam = currentSession.mode === "exam";
       const prompt = isExam
-        ? `Bewerte dieses ÖSD-${currentSession.level}-Prüfungsgespräch (Teil ${currentSession.examPart}) streng nach ÖSD-Kriterien. Gib STRIKT JSON zurück:
+        ? `Bewerte dieses ÖSD-${currentSession.level}-Prüfungsgespräch (Teil ${currentSession.examPart}) streng nach ÖSD-Kriterien (IGNORIERE Zeichensetzung und Groß-/Kleinschreibung komplett). Gib STRIKT JSON zurück:
 {"overallScore": 0-100, "passed": true/false, "criteria": [{"name": "Aufgabenerfüllung & Kommunikation", "score": 0-25, "max": 25, "reason": "..."}, {"name": "Aussprache & Flüssigkeit", "score": 0-25, "max": 25, "reason": "..."}, {"name": "Wortschatz & Ausdruck", "score": 0-25, "max": 25, "reason": "..."}, {"name": "Grammatische Korrektheit", "score": 0-25, "max": 25, "reason": "..."}], "summary": "...", "mistakes": [{"original": "...", "corrected": "...", "reason": "..."}]}\n\nTranskript:\n${transcript}`
-        : `Bewerte dieses freie ${currentSession.level}-Gespräch streng von 0 bis 10 und sammle die wichtigsten Fehler. Gib STRIKT JSON zurück:
+        : `Bewerte dieses freie ${currentSession.level}-Gespräch streng von 0 bis 10 und sammle die wichtigsten inhaltlichen/grammatischen Fehler (IGNORIERE Zeichensetzung und Groß-/Kleinschreibung komplett). Gib STRIKT JSON zurück:
 {"overallScore": 0-10, "summary": "...", "mistakes": [{"original": "...", "corrected": "...", "reason": "..."}]}\n\nTranskript:\n${transcript}`;
 
       showToast("Bewerte Gespräch…");
@@ -1675,7 +1675,12 @@ Gib STRIKT JSON zurück:
       document.getElementById("micBtn").classList.remove("recording");
       isRecording = false;
       if (recognition) {
+        recognition.onresult = null;
+        recognition.onerror = null;
+        recognition.onend = null;
+        try { recognition.abort(); } catch (e) {}
         try { recognition.stop(); } catch (e) {}
+        recognition = null;
       }
     }
 
