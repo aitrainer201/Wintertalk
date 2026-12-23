@@ -1103,10 +1103,14 @@
     }
     function selectMode(mode) {
       selectedMode = mode;
-      document.getElementById("mode-free").classList.toggle("selected", mode === "free");
-      document.getElementById("mode-exam").classList.toggle("selected", mode === "exam");
-      document.getElementById("freeOptions").style.display = mode === "free" ? "block" : "none";
-      document.getElementById("examOptions").style.display = mode === "exam" ? "block" : "none";
+      const mf = document.getElementById("mode-free");
+      const me = document.getElementById("mode-exam");
+      const fo = document.getElementById("freeOptions");
+      const eo = document.getElementById("examOptions");
+      if (mf) mf.classList.toggle("selected", mode === "free");
+      if (me) me.classList.toggle("selected", mode === "exam");
+      if (fo) fo.style.display = "block";
+      if (eo) eo.style.display = mode === "exam" ? "block" : "none";
     }
     function selectCorrTiming(t) {
       selectedCorrTiming = t;
@@ -1720,7 +1724,7 @@ Gib STRIKT JSON zurück:
       const sel = document.getElementById("profileSelect");
       sel.innerHTML = store.profiles.map(pr => `<option value="${pr.id}" ${pr.id === p.id ? "selected" : ""}>${escapeHtml(pr.name)}</option>`).join("");
       document.getElementById("geminiKeyInput").value = s.geminiKey || "";
-      document.getElementById("geminiModelSelect").value = s.geminiModel || "gemini-2.5-flash";
+      document.getElementById("geminiModelSelect").value = s.geminiModel || "gemini-3.5-flash-lite";
       document.getElementById("coachingStyleInput").value = s.coachingStyle || "";
       document.getElementById("voiceEngineSelect").value = s.voiceEngine || "cartesia";
       document.getElementById("cartesiaKeyInput").value = s.cartesiaKey || "";
