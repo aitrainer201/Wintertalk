@@ -755,6 +755,7 @@
           <h2>🔊 Stimme & Audio</h2>
           <label class="field">Voice-Engine</label>
           <select id="voiceEngineSelect" onchange="toggleVoicePanels(); saveSettings();">
+            <option value="cartesia">Cartesia AI (Sonic — sehr schnell)</option>
             <option value="elevenlabs">ElevenLabs AI (Sehr natürlich)</option>
             <option value="google">Google Cloud Neural2 (Kostenloses Kontingent)</option>
             <option value="browser">Browser-Stimme (de-DE, ohne Key)</option>
@@ -772,9 +773,22 @@
             </select>
           </div>
 
+          <div id="cartesiaPanel" style="display:none;">
+            <label class="field">Cartesia API Key</label>
+            <input type="password" id="cartesiaKeyInput" placeholder="sk_car_…" />
+            <label class="field">Voice ID</label>
+            <input type="text" id="cartesiaVoiceIdInput" placeholder="Voice UUID aus Cartesia" />
+            <label class="field">Cartesia Modell</label>
+            <select id="cartesiaModelSelect" onchange="saveSettings()">
+              <option value="sonic-3.6">sonic-3.6</option>
+              <option value="sonic-3.5">sonic-3.5</option>
+              <option value="sonic-latest">sonic-latest</option>
+            </select>
+          </div>
+
           <div id="googlePanel" style="display:none;">
             <label class="field">Google Cloud TTS API Key</label>
-            <input type="password" id="googleTtsKeyInput" placeholder="AIza…" oninput="saveSettings()" />
+            <input type="password" id="googleTtsKeyInput" placeholder="AIza…" />
             <label class="field">Stimme</label>
             <select id="googleVoiceSelect" onchange="saveSettings()">
               <option value="de-DE-Neural2-B">de-DE-Neural2-B (Männlich)</option>
@@ -787,14 +801,21 @@
           <label class="field">Sprechgeschwindigkeit: <span id="rateLabel">1.05x</span></label>
           <input type="range" id="speechRateInput" min="0.8" max="1.35" step="0.05" value="1.05" oninput="document.getElementById('rateLabel').textContent=this.value+'x'; saveSettings();" style="width:100%;margin-bottom:10px;" />
 
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+            <button class="btn btn-sm btn-gold" id="testSaveVoiceBtn" onclick="testAndSaveVoiceEngine()">🧪 Stimme testen & speichern</button>
+            <button class="btn btn-sm btn-ghost" onclick="toggleReveal('voiceSavedKeyFull')">👁 Aktiven Key anzeigen/verstecken</button>
             <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
               <input type="checkbox" id="autoPlayCheck" checked onchange="saveSettings()" /> Auto-Vorlesen
             </label>
             <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer;">
               <input type="checkbox" id="snowCheck" checked onchange="toggleSnow(); saveSettings();" /> Schneefall
             </label>
-            <button class="btn btn-sm btn-gold" onclick="speakText('Hallo! Schön, dass wir heute zusammen Deutsch üben. Wie läuft dein Tag bisher?')">🔊 Stimme testen</button>
+          </div>
+
+          <div id="voiceNotifBox" class="correction-box" style="margin-top:6px;">
+            <div class="correction-title">🔔 Voice-Status & Diagnose</div>
+            <div id="voiceNotifText" class="muted">Noch kein Test durchgeführt. Gespeicherte Werte bleiben unverändert, bis ein Test besteht.</div>
+            <div id="voiceSavedKeyFull" style="display:none;margin-top:6px;word-break:break-all;font-family:monospace;font-size:0.82rem;color:var(--cyan);"></div>
           </div>
         </div>
 
@@ -894,7 +915,11 @@
           geminiModel: "gemini-3.5-flash-lite",
           geminiVerified: false,
           coachingStyle: "Sprich natürlich und zügig wie ein deutscher Freund. Korrigiere streng, aber motivierend, und schau auf meinen Text als Ganzes.",
-          voiceEngine: "elevenlabs",
+          voiceEngine: "cartesia",
+          cartesiaKey: "",
+          cartesiaVoiceId: "",
+          cartesiaModel: "sonic-3.6",
+          voiceVerified: false,
           elevenKey: "",
           elevenVoiceId: "JBFqnCBsd6RMkjVDRZzb",
           elevenModel: "eleven_flash_v2_5",
@@ -1303,9 +1328,82 @@ Gib STRIKT JSON zurück:
       if ("speechSynthesis" in window) speechSynthesis.cancel();
     }
 
+    async function synthesizeWithEngine(engine, cfg, sampleText) {
+      if (engine === "cartesia") {
+        if (!cfg.cartesiaKey) throw new Error("Cartesia API Key fehlt.");
+        if (!cfg.cartesiaVoiceId) throw new Error("Cartesia Voice ID fehlt.");
+        const res = await fetch("https://api.cartesia.ai/tts/bytes", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${cfg.cartesiaKey}`,
+            "Cartesia-Version": "2026-08-14",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model_id: cfg.cartesiaModel || "sonic-3.6",
+            transcript: sampleText,
+            language: "de",
+            voice: { mode: "id", id: cfg.cartesiaVoiceId },
+            output_format: { container: "mp3", encoding: "mp3", sample_rate: 44100 }
+          })
+        });
+        if (!res.ok) throw new Error(`Cartesia HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
+        return await res.blob();
+      }
+      if (engine === "elevenlabs") {
+        if (!cfg.elevenKey) throw new Error("ElevenLabs API Key fehlt.");
+        const voiceId = cfg.elevenVoiceId || "JBFqnCBsd6RMkjVDRZzb";
+        const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+          method: "POST",
+          headers: { "xi-api-key": cfg.elevenKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ text: sampleText, model_id: cfg.elevenModel || "eleven_flash_v2_5" })
+        });
+        if (!res.ok) throw new Error(`ElevenLabs HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
+        return await res.blob();
+      }
+      if (engine === "google") {
+        if (!cfg.googleTtsKey) throw new Error("Google Cloud TTS API Key fehlt.");
+        const res = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(cfg.googleTtsKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            input: { text: sampleText },
+            voice: { languageCode: "de-DE", name: cfg.googleVoice || "de-DE-Neural2-B" },
+            audioConfig: { audioEncoding: "MP3", speakingRate: Number(cfg.speechRate) || 1.05 }
+          })
+        });
+        if (!res.ok) throw new Error(`Google TTS HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
+        const data = await res.json();
+        if (!data.audioContent) throw new Error("Google TTS hat kein audioContent zurückgegeben.");
+        const bin = atob(data.audioContent);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new Blob([bytes], { type: "audio/mp3" });
+      }
+      if (!("speechSynthesis" in window)) throw new Error("Browser speechSynthesis wird nicht unterstützt.");
+      const voices = speechSynthesis.getVoices() || [];
+      const hasDe = voices.some(v => (v.lang || "").toLowerCase().startsWith("de"));
+      const u = new SpeechSynthesisUtterance(sampleText);
+      u.lang = "de-DE";
+      u.rate = Number(cfg.speechRate) || 1.05;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+      return hasDe ? null : "WARN_NO_DE_VOICE";
+    }
+
     async function speakText(text) {
       stopAudio();
       const s = getActiveProfile().settings;
+      if (s.voiceEngine === "cartesia" && s.cartesiaKey) {
+        try {
+          const blob = await synthesizeWithEngine("cartesia", s, text);
+          currentAudio = new Audio(URL.createObjectURL(blob));
+          currentAudio.playbackRate = Number(s.speechRate) || 1.05;
+          currentAudio.onended = () => { currentAudio = null; };
+          await currentAudio.play();
+          return;
+        } catch (e) { showToast("Cartesia Fallback → Browser-Stimme"); }
+      }
       if (s.voiceEngine === "elevenlabs" && s.elevenKey) {
         try {
           const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(s.elevenVoiceId || "JBFqnCBsd6RMkjVDRZzb")}`, {
@@ -1348,6 +1446,7 @@ Gib STRIKT JSON zurück:
     }
 
     function toggleMic() {
+      stopAudio();
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) { showToast("Spracherkennung wird in diesem Browser nicht unterstützt."); return; }
       if (isRecording && recognition) { recognition.stop(); return; }
@@ -1374,7 +1473,10 @@ Gib STRIKT JSON zurück:
       document.getElementById("geminiKeyInput").value = s.geminiKey || "";
       document.getElementById("geminiModelSelect").value = s.geminiModel || "gemini-2.5-flash";
       document.getElementById("coachingStyleInput").value = s.coachingStyle || "";
-      document.getElementById("voiceEngineSelect").value = s.voiceEngine || "elevenlabs";
+      document.getElementById("voiceEngineSelect").value = s.voiceEngine || "cartesia";
+      document.getElementById("cartesiaKeyInput").value = s.cartesiaKey || "";
+      document.getElementById("cartesiaVoiceIdInput").value = s.cartesiaVoiceId || "";
+      document.getElementById("cartesiaModelSelect").value = s.cartesiaModel || "sonic-3.6";
       document.getElementById("elevenKeyInput").value = s.elevenKey || "";
       document.getElementById("elevenVoiceIdInput").value = s.elevenVoiceId || "JBFqnCBsd6RMkjVDRZzb";
       document.getElementById("elevenModelSelect").value = s.elevenModel || "eleven_flash_v2_5";
@@ -1467,10 +1569,73 @@ Gib STRIKT JSON zurück:
       showToast("Coaching-Stil gespeichert und festgesetzt!");
     }
 
+    function setVoiceNotif(type, message, revealKey = "") {
+      const box = document.getElementById("voiceNotifBox");
+      const txt = document.getElementById("voiceNotifText");
+      const full = document.getElementById("voiceSavedKeyFull");
+      if (!box || !txt) return;
+      const colors = { ok: "var(--emerald)", err: "#ff7b89", warn: "var(--gold)", info: "var(--cyan)" };
+      box.style.borderLeftColor = colors[type] || "var(--gold)";
+      txt.innerHTML = `<span style="color:${colors[type] || "var(--text)"};font-weight:700;">${escapeHtml(message)}</span>`;
+      if (full) full.textContent = revealKey || "";
+    }
+
     function toggleVoicePanels() {
       const eng = document.getElementById("voiceEngineSelect").value;
+      document.getElementById("cartesiaPanel").style.display = eng === "cartesia" ? "block" : "none";
       document.getElementById("elevenPanel").style.display = eng === "elevenlabs" ? "block" : "none";
       document.getElementById("googlePanel").style.display = eng === "google" ? "block" : "none";
+    }
+
+    async function testAndSaveVoiceEngine() {
+      const btn = document.getElementById("testSaveVoiceBtn");
+      const engine = document.getElementById("voiceEngineSelect").value;
+      const draft = {
+        cartesiaKey: document.getElementById("cartesiaKeyInput").value.trim(),
+        cartesiaVoiceId: document.getElementById("cartesiaVoiceIdInput").value.trim(),
+        cartesiaModel: document.getElementById("cartesiaModelSelect").value,
+        elevenKey: document.getElementById("elevenKeyInput").value.trim(),
+        elevenVoiceId: document.getElementById("elevenVoiceIdInput").value.trim(),
+        elevenModel: document.getElementById("elevenModelSelect").value,
+        googleTtsKey: document.getElementById("googleTtsKeyInput").value.trim(),
+        googleVoice: document.getElementById("googleVoiceSelect").value,
+        speechRate: Number(document.getElementById("speechRateInput").value) || 1.05
+      };
+      btn.disabled = true;
+      btn.textContent = "⏳ Teste…";
+      setVoiceNotif("info", `Teste ${engine}…`);
+      try {
+        const result = await synthesizeWithEngine(engine, draft, "Hallo! Test erfolgreich.");
+        if (result instanceof Blob) {
+          stopAudio();
+          currentAudio = new Audio(URL.createObjectURL(result));
+          currentAudio.playbackRate = draft.speechRate;
+          currentAudio.onended = () => { currentAudio = null; };
+          await currentAudio.play();
+        }
+        const s = getActiveProfile().settings;
+        Object.assign(s, draft, { voiceEngine: engine, voiceVerified: true });
+        saveStore();
+        const activeKey =
+          engine === "cartesia" ? draft.cartesiaKey :
+          engine === "elevenlabs" ? draft.elevenKey :
+          engine === "google" ? draft.googleTtsKey : "";
+        if (result === "WARN_NO_DE_VOICE") {
+          setVoiceNotif("warn", `Gespeichert (${engine}), aber keine de-DE Browser-Stimme gefunden.`, activeKey);
+        } else {
+          setVoiceNotif("ok", `Test OK & gespeichert (${engine}).`, activeKey);
+        }
+        showToast("Stimme getestet und gespeichert!");
+      } catch (err) {
+        const msg = err?.name === "TypeError"
+          ? `Netzwerk-/CORS-Fehler bei ${engine} (prüfe VPN, Key oder Browser-CORS).`
+          : (err?.message || String(err));
+        setVoiceNotif("err", `Nicht gespeichert — ${msg}`);
+        showToast("Voice-Test fehlgeschlagen");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🧪 Stimme testen & speichern";
+      }
     }
 
     function saveSettings() {
@@ -1481,11 +1646,7 @@ Gib STRIKT JSON zurück:
       s.geminiModel = document.getElementById("geminiModelSelect").value;
       s.coachingStyle = document.getElementById("coachingStyleInput").value;
       s.voiceEngine = document.getElementById("voiceEngineSelect").value;
-      s.elevenKey = document.getElementById("elevenKeyInput").value.trim();
-      s.elevenVoiceId = document.getElementById("elevenVoiceIdInput").value.trim();
-      s.elevenModel = document.getElementById("elevenModelSelect").value;
-      s.googleTtsKey = document.getElementById("googleTtsKeyInput").value.trim();
-      s.googleVoice = document.getElementById("googleVoiceSelect").value;
+      s.cartesiaModel = document.getElementById("cartesiaModelSelect").value;
       s.speechRate = Number(document.getElementById("speechRateInput").value) || 1.05;
       s.autoPlay = document.getElementById("autoPlayCheck").checked;
       s.snow = document.getElementById("snowCheck").checked;
